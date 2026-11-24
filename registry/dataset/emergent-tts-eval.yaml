@@ -6,6 +6,8 @@
 # as `text`.
 emergent-tts-eval:
   class: audio_evals.dataset.emergent_tts_eval.EmergentTTSEvalDataset
+  # 评测器调用 Gemini，提交时需要用户提供 LLM Center key（GOOGLE_API_KEY/OPENAI_API_KEY）。
+  requires_llm_center_key: true
   args:
     default_task: emergent_tts_eval
     subset: default
