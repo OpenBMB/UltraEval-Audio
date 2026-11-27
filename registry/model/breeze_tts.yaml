@@ -1,0 +1,32 @@
+# Breeze TTS 2 (BreezeBlue / RESONIA, 2026-08-25 open weights, 3B, ~7.7 GiB).
+# The open checkpoint officially supports English and Chinese.  Its code is
+# Apache-2.0, while the weights are research/non-commercial use only.
+
+# Base entry: plain TTS and voice cloning share the same checkpoint.  The
+# official runtime chooses tts_plain / ref_clone_tata automatically from the
+# prompt fields, so CV3-style `voice-clone` tasks only need `--model
+# breeze-tts-2` plus the generic voice-clone prompt.
+breeze-tts-2:
+  class: audio_evals.models.TTS.breeze_tts.BreezeTTS2
+  args:
+    path: BreezeBlue/Breeze-TTS-2
+    fast_all: false
+    env_path: envs/breeze_tts
+    requirements_path: audio_evals/lib/BreezeTTS/requirements.txt
+    sample_params:
+      seed: 42
+      cfg_scale: 1.0
+
+# Reference-free voice design.  Use this with `instruct-tts` when the prompt
+# provides `instruction` but no reference audio; official guidance recommends
+# cfg_scale=4 for stronger instruction following.
+breeze-tts-2-instruct:
+  class: audio_evals.models.TTS.breeze_tts.BreezeTTS2
+  args:
+    path: BreezeBlue/Breeze-TTS-2
+    fast_all: false
+    env_path: envs/breeze_tts
+    requirements_path: audio_evals/lib/BreezeTTS/requirements.txt
+    sample_params:
+      seed: 42
+      cfg_scale: 4.0

@@ -35,6 +35,8 @@ UltraEval-Audio — The world's first open-source framework supporting both spee
 
 # Changelog🔥
 
+- [2026/11/26]
+  - Support **[Breeze TTS 2](replication/BreezeTTS2.md)** evaluation (`breeze-tts-2`, `breeze-tts-2-instruct`), covering Seed-TTS-Eval, CV3 zero-shot, and InstructTTSEval.
 - [2026/10/28]
   - Support **[EmergentTTS-Eval](replication/EmergentTTS-Eval.md)** for evaluating complex prosodic, expressive, and linguistic challenges in TTS systems.
   - Covers 1,645 English cases across six categories with a Gemini pairwise judge (win rate vs the `gpt-4o-mini-tts` baseline).

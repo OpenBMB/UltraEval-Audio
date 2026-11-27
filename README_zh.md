@@ -35,6 +35,8 @@ UltraEval-Audio——全球首个同时支持语音理解和语音生成评估�
 
 # 更新日志🔥
 
+- [2026/11/26]
+  - 支持 **[Breeze TTS 2](replication/BreezeTTS2.md)** 评测（`breeze-tts-2`、`breeze-tts-2-instruct`），覆盖 Seed-TTS-Eval、CV3 zero-shot 以及 InstructTTSEval。
 - [2026/10/28]
   - 支持 **[EmergentTTS-Eval](replication/EmergentTTS-Eval.md)**，用于评测 TTS 系统在复杂韵律、表现力和语言学挑战上的能力
   - 覆盖六大类共 1,645 条英文测试用例，使用 Gemini 成对评测（对比 `gpt-4o-mini-tts` 基线的胜率）
