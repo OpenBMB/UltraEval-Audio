@@ -11,3 +11,15 @@ indextts2:
     model_dir: IndexTeam/IndexTTS-2
     env_path: envs/indextts2
     requirements_path: audio_evals/lib/index-tts2/requirements.txt
+
+# IndexTTS-2.5: zero-shot multilingual voice cloning. The official checkpoint
+# supports zh, en, ja, es, and ar, and uses BF16 inference by default.
+indextts2.5:
+  class: audio_evals.models.TTS.indextts2_5.IndexTTS25
+  args:
+    model_dir: IndexTeam/IndexTTS-2.5
+    use_bf16: True
+    env_path: envs/indextts2_5
+    requirements_path: audio_evals/lib/index-tts2_5/requirements.txt
+    sample_params:
+      duration_factor: 1.0

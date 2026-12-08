@@ -35,6 +35,8 @@ UltraEval-Audio — The world's first open-source framework supporting both spee
 
 # Changelog🔥
 
+- [2026/12/08]
+  - Support **[IndexTTS-2.5](replication/IndexTTS2.5.md)** evaluation (`indextts2.5`), covering zero-shot multilingual voice cloning in Chinese, English, Japanese, Spanish, and Arabic, with Seed-TTS-Eval and MiniMax-MLS-Test results.
 - [2026/11/26]
   - Support **[Breeze TTS 2](replication/BreezeTTS2.md)** evaluation (`breeze-tts-2`, `breeze-tts-2-instruct`), covering Seed-TTS-Eval, CV3 zero-shot, and InstructTTSEval.
   - Support **[Fish Audio Drama 3](replication/FishAudioDrama3.md)** evaluation (`fishaudio-drama-3`, `fishaudio-drama-3-instruct`), covering Seed-TTS-Eval, MiniMax multilingual TTS, and Ming-Freeform speech editing.
