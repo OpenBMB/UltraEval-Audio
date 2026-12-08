@@ -35,6 +35,9 @@ UltraEval-Audio — The world's first open-source framework supporting both spee
 
 # Changelog🔥
 
+- [2026/11/26]
+  - Support **[Breeze TTS 2](replication/BreezeTTS2.md)** evaluation (`breeze-tts-2`, `breeze-tts-2-instruct`), covering Seed-TTS-Eval, CV3 zero-shot, and InstructTTSEval.
+  - Support **[Fish Audio Drama 3](replication/FishAudioDrama3.md)** evaluation (`fishaudio-drama-3`, `fishaudio-drama-3-instruct`), covering Seed-TTS-Eval, MiniMax multilingual TTS, and Ming-Freeform speech editing.
 - [2026/11/07]
   - Support **[DotsTTS](replication/DotsTTS.md)** evaluation: `dots-tts-soar` (bf16) and `dots-tts-soar-fp32`, serving the official PyPI package `dots.tts` through a pinned isolated runtime
   - Covers Seed-TTS-Eval, CV3-Eval zero-shot and cross-lingual, MiniMax multilingual TTS, and InstructTTSEval

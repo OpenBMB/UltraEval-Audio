@@ -35,6 +35,9 @@ UltraEval-Audio——全球首个同时支持语音理解和语音生成评估�
 
 # 更新日志🔥
 
+- [2026/11/26]
+  - 支持 **[Breeze TTS 2](replication/BreezeTTS2.md)** 评测（`breeze-tts-2`、`breeze-tts-2-instruct`），覆盖 Seed-TTS-Eval、CV3 zero-shot 以及 InstructTTSEval。
+  - 支持 **[Fish Audio Drama 3](replication/FishAudioDrama3.md)** 评测（`fishaudio-drama-3`、`fishaudio-drama-3-instruct`），覆盖 Seed-TTS-Eval、MiniMax 多语言 TTS 以及 Ming-Freeform 语音编辑。
 - [2026/11/07]
   - 支持 **[DotsTTS](replication/DotsTTS.md)** 评测：`dots-tts-soar`（bf16）与 `dots-tts-soar-fp32`，通过固定版本的隔离运行时调用官方 PyPI 包 `dots.tts`
   - 覆盖 Seed-TTS-Eval、CV3-Eval zero-shot 与跨语言、MiniMax 多语言 TTS 以及 InstructTTSEval

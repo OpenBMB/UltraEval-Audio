@@ -1,0 +1,25 @@
+# Fish Audio Drama 3 推理环境（envs/fishaudio_drama3）。
+# fish-speech 源码在 third_party/fish-speech，由 main.py 加进 sys.path，不 pip 安装：
+# 它的 pyproject 钉死了 pyaudio / kui / modelscope==1.17.1 / einx==0.2.2 等服务端
+# 依赖，离线 wheelhouse 装不齐，而 Drama 3 推理的 import 闭包只有下面这些
+# （2026-10-15 按 fish_speech/ 下的 import 语句逐个核过）。
+# torch 版本沿用 pyproject 的 2.8.0（wheelhouse 有 cu128 wheel）。
+torch==2.8.0
+torchaudio==2.8.0
+transformers==5.19.0
+tokenizers==0.23.2
+safetensors
+numpy
+soundfile
+einops
+loguru
+hydra-core>=1.3.2
+omegaconf
+natsort
+pyrootutils
+descript-audio-codec
+descript-audiotools>=0.7.2
+tqdm
+click
+pydantic
+typing_extensions

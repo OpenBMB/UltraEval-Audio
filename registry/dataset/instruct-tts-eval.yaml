@@ -1,5 +1,7 @@
 instruct-tts-eval-en:
   class: audio_evals.dataset.instruct_tts_eval.InstructTTSEvalDataset
+  # 评测器调用 Gemini，提交时需要用户提供 LLM Center key（GOOGLE_API_KEY/OPENAI_API_KEY）。
+  requires_llm_center_key: true
   args:
     default_task: instruct_tts_eval_en
     split: en
@@ -7,6 +9,8 @@ instruct-tts-eval-en:
 
 instruct-tts-eval-zh:
   class: audio_evals.dataset.instruct_tts_eval.InstructTTSEvalDataset
+  # 评测器调用 Gemini，提交时需要用户提供 LLM Center key（GOOGLE_API_KEY/OPENAI_API_KEY）。
+  requires_llm_center_key: true
   args:
     default_task: instruct_tts_eval_zh
     split: zh
