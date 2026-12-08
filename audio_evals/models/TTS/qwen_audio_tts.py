@@ -1,16 +1,28 @@
-"""DashScope API wrapper for Qwen-Audio-3.0-TTS.
+"""DashScope API wrapper for Qwen-Audio-3.0-TTS and Qwen-Audio-3.1-TTS-Plus.
 
 The hosted Plus and Flash models share the same API and support system voices,
 instruction control, and voice cloning. Voice enrollment currently requires a
 publicly accessible reference-audio URL.
 
+Qwen-Audio-3.1-TTS-Plus reuses the identical endpoint and ``input`` schema, so
+it is served by this wrapper too. Two practical differences:
+
+* its system voices carry a ``_v3.1`` suffix (``longanlingxin_v3.1``,
+  ``xunanchuan_v3.1``, ``longanhuan_v3.1``, ``longanfengyue_v3.1``) and cannot
+  be mixed with 3.0 voice IDs;
+* it adds ``hot_fix`` (pronunciation repair) and ``enable_markdown_filter``,
+  and the endpoint accepts a 12000 Hz sample rate.
+
 Official documentation:
 https://help.aliyun.com/zh/model-studio/cosyvoice-tts-http-api
-https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide
+https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api
+https://help.aliyun.com/zh/model-studio/qwen-audio-3-1-tts-plus
+https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list
 """
 
 import logging
 import os
+import struct
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -25,17 +37,19 @@ logger = logging.getLogger(__name__)
 SUPPORTED_MODELS = {
     "qwen-audio-3.0-tts-plus",
     "qwen-audio-3.0-tts-flash",
+    "qwen-audio-3.1-tts-plus",
 }
 
 DEFAULT_VOICES = {
     "qwen-audio-3.0-tts-plus": "longanlingxin",
     "qwen-audio-3.0-tts-flash": "longanhuan_v3.6",
+    "qwen-audio-3.1-tts-plus": "longanlingxin_v3.1",
 }
 
 DEFAULT_HTTP_BASE_URL = "https://dashscope.aliyuncs.com/api/v1"
 WORKSPACE_HTTP_BASE_URL = "https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1"
 SUPPORTED_AUDIO_FORMATS = {"mp3", "pcm", "wav", "opus"}
-SUPPORTED_SAMPLE_RATES = {8000, 16000, 22050, 24000, 44100, 48000}
+SUPPORTED_SAMPLE_RATES = {8000, 12000, 16000, 22050, 24000, 44100, 48000}
 
 
 def _http_error_message(
@@ -59,8 +73,42 @@ def _http_error_message(
     return "; ".join(parts)
 
 
+def _fix_wav_header(audio: bytes) -> bytes:
+    """Replace the placeholder chunk sizes in DashScope's WAV output.
+
+    The endpoint writes RIFF and ``data`` sizes as 2147483583 / 2147483547
+    (~2**31) rather than the real payload length, for both the 3.0 and 3.1
+    TTS models. libsndfile and ffmpeg clamp to the file length, but stdlib
+    ``wave`` trusts the header -- a 2.3s clip reports as 12.4 hours -- which
+    breaks any consumer deriving a duration or buffer size from it.
+
+    Shared with ``qwen_audio_tts_next.py``, which streams the same format.
+    """
+    if len(audio) < 12 or audio[:4] != b"RIFF" or audio[8:12] != b"WAVE":
+        return audio
+    patched = bytearray(audio)
+    struct.pack_into("<I", patched, 4, len(patched) - 8)
+    pos = 12
+    while pos + 8 <= len(patched):
+        chunk_id = bytes(patched[pos : pos + 4])
+        chunk_size = struct.unpack_from("<I", patched, pos + 4)[0]
+        if chunk_id == b"data":
+            actual = len(patched) - pos - 8
+            if chunk_size != actual:
+                logger.info(
+                    "Repaired streaming WAV header: data chunk declared %d "
+                    "bytes, actual %d",
+                    chunk_size,
+                    actual,
+                )
+                struct.pack_into("<I", patched, pos + 4, actual)
+            break
+        pos += 8 + chunk_size + (chunk_size & 1)
+    return bytes(patched)
+
+
 class QwenAudioTTS(APIModel):
-    """Qwen-Audio-3.0-TTS Plus/Flash API model.
+    """Qwen-Audio-3.0-TTS Plus/Flash and 3.1-TTS-Plus API model.
 
     Prompt fields:
         text: Text to synthesize.
@@ -225,6 +273,8 @@ class QwenAudioTTS(APIModel):
         return service, voice_id, uploaded_file_id
 
     def _save_audio(self, audio: bytes) -> str:
+        if self.audio_format == "wav":
+            audio = _fix_wav_header(audio)
         with tempfile.NamedTemporaryFile(
             suffix=self.output_suffix, delete=False
         ) as output:
@@ -269,6 +319,9 @@ class QwenAudioTTS(APIModel):
             "enable_aigc_tag",
             "aigc_propagator",
             "aigc_propagate_id",
+            # qwen-audio-3.1-tts-plus only; harmless to pass through elsewhere.
+            "hot_fix",
+            "enable_markdown_filter",
             "additional_params",
         }
         unknown_options = set(payload) - allowed_synthesis_options

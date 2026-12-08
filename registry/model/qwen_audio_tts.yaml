@@ -1,7 +1,14 @@
-# Qwen-Audio-3.0-TTS hosted models (DashScope API).
+# Qwen-Audio-3.0/3.1-TTS hosted models (DashScope API).
 # Required: DASHSCOPE_API_KEY
 # Optional: DASHSCOPE_WORKSPACE_ID, DASHSCOPE_BASE_HTTP_URL,
 #           DASHSCOPE_BASE_WEBSOCKET_URL
+#
+# 3.1-TTS-Plus reuses the 3.0 endpoint and input schema but ships its own
+# `_v3.1` system voices, which cannot be mixed with 3.0 voice IDs (mismatches
+# fail with InvalidParameter). Its flagship voices are longanlingxin_v3.1,
+# xunanchuan_v3.1, longanhuan_v3.1 and longanfengyue_v3.1; all four support
+# SSML, instruction control and word timestamps.
+# https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list
 
 qwen-audio-3.0-tts-plus:
   class: audio_evals.models.TTS.qwen_audio_tts.QwenAudioTTS
@@ -16,5 +23,13 @@ qwen-audio-3.0-tts-flash:
   args:
     model_name: qwen-audio-3.0-tts-flash
     voice: longanhuan_v3.6
+    audio_format: wav
+    sample_rate: 24000
+
+qwen-audio-3.1-tts-plus:
+  class: audio_evals.models.TTS.qwen_audio_tts.QwenAudioTTS
+  args:
+    model_name: qwen-audio-3.1-tts-plus
+    voice: longanlingxin_v3.1
     audio_format: wav
     sample_rate: 24000

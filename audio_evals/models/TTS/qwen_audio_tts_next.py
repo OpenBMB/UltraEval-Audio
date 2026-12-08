@@ -21,7 +21,6 @@ https://help.aliyun.com/zh/model-studio/audio-generation-api
 import base64
 import logging
 import os
-import struct
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -35,6 +34,7 @@ from audio_evals.models.model import APIModel
 # URL shape.
 from audio_evals.models.TTS.qwen_audio_tts import (
     WORKSPACE_HTTP_BASE_URL,
+    _fix_wav_header,
     _http_error_message,
 )
 
@@ -237,37 +237,9 @@ class QwenAudioTTSNext(APIModel):
             )
         return [self._build_reference(item) for item in entries]
 
-    @staticmethod
-    def _fix_wav_header(audio: bytes) -> bytes:
-        """Replace the placeholder chunk sizes in DashScope's streaming WAV.
-
-        The endpoint streams WAV with the RIFF and ``data`` sizes both pinned
-        near 2**31-1 rather than the real payload length. libsndfile and ffmpeg
-        clamp to the file length, but stdlib ``wave`` trusts the header -- a
-        3.2s clip reports as 12.4 hours -- which breaks any consumer deriving a
-        duration or buffer size from it.
-        """
-        if len(audio) < 12 or audio[:4] != b"RIFF" or audio[8:12] != b"WAVE":
-            return audio
-        patched = bytearray(audio)
-        struct.pack_into("<I", patched, 4, len(patched) - 8)
-        pos = 12
-        while pos + 8 <= len(patched):
-            chunk_id = bytes(patched[pos : pos + 4])
-            chunk_size = struct.unpack_from("<I", patched, pos + 4)[0]
-            if chunk_id == b"data":
-                actual = len(patched) - pos - 8
-                if chunk_size != actual:
-                    logger.info(
-                        "Repaired streaming WAV header: data chunk declared %d "
-                        "bytes, actual %d",
-                        chunk_size,
-                        actual,
-                    )
-                    struct.pack_into("<I", patched, pos + 4, actual)
-                break
-            pos += 8 + chunk_size + (chunk_size & 1)
-        return bytes(patched)
+    # Shared with the 3.0/3.1 TTS wrapper, which hits the same padded-header
+    # bug on its non-streaming download path.
+    _fix_wav_header = staticmethod(_fix_wav_header)
 
     def _save_audio(self, audio: bytes) -> str:
         if self.audio_format == "wav":
