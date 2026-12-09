@@ -97,13 +97,14 @@ def _request_via_isolated_process(
 
 @isolated(
     "audio_evals/lib/FishDrama3/main.py",
-    # fish-speech 3.0 is not installed from PyPI. The evaluation cluster is
-    # offline, so fail immediately when the shared third_party checkout is
-    # missing instead of letting the subprocess fail on import.
+    # fish-speech 3.0 is not installed from PyPI. Clone the matching GitHub
+    # tag on first use so the wrapper does not depend on a pre-synced local
+    # checkout.
     pre_command=(
-        "[ -f ./third_party/fish-speech/fish_speech/models/text2semantic/inference.py ] "
-        "|| { echo 'fish-speech 3.0 source is missing: sync fishaudio/fish-speech "
-        "3.0.0 to ./third_party/fish-speech' >&2; exit 1; }"
+        "mkdir -p ./third_party && "
+        "if [ ! -d './third_party/fish-speech/.git' ]; then "
+        "git clone --depth 1 --branch v3.0.0-beta "
+        "https://github.com/fishaudio/fish-speech.git ./third_party/fish-speech; fi"
     ),
 )
 class FishAudioDrama3(OfflineModel):
@@ -118,7 +119,13 @@ class FishAudioDrama3(OfflineModel):
         **kwargs,
     ):
         super().__init__(is_chat=True, sample_params=sample_params)
-        path = os.path.abspath(os.path.expanduser(path))
+        path = os.path.expanduser(path)
+        if not os.path.isdir(path):
+            # 注册表里的 path 是 HuggingFace repo id（fishaudio/drama-3，约 42 GiB）：
+            # 首次运行走共享下载器落到 init_model/fishaudio/drama-3，集群上复用已有
+            # 缓存；传本地目录时行为与之前一致。
+            path = self._download_model(path)
+        path = os.path.abspath(path)
         if not os.path.isdir(path):
             raise FileNotFoundError(
                 f"Drama 3 weights directory does not exist: {path} "

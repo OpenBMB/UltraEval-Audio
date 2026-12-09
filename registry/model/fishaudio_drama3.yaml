@@ -1,7 +1,7 @@
 # Fish Audio Drama 3 (2026-10-13 open weights; 35B MoE / 3B active, FP8 experts).
 # The checkpoint is about 42 GiB. The inference subprocess uses the official
-# fish-speech 3.0 code from third_party/fish-speech and requires a single GPU
-# with at least 48 GiB memory on Hopper-class hardware.
+# fish-speech 3.0 code, cloned from GitHub on first use, and requires a single
+# GPU with at least 48 GiB memory on Hopper-class hardware.
 
 # Base entry: plain TTS, voice cloning, and infilling speech edit share the same
 # checkpoint. The adapter dispatches by prompt fields, so this entry can be used
@@ -9,8 +9,9 @@
 fishaudio-drama-3:
   class: audio_evals.models.TTS.fishaudio_drama3.FishAudioDrama3
   args:
-    path: /user/baiyinan/models/TTS/drama-3
-    device: cuda
+    # HuggingFace repo id; the wrapper downloads it to init_model/fishaudio/drama-3
+    # on first use and reuses the local copy afterwards.
+    path: fishaudio/drama-3
     env_path: envs/fishaudio_drama3
     requirements_path: audio_evals/lib/FishDrama3/requirements.txt
     sample_params:
@@ -25,8 +26,7 @@ fishaudio-drama-3:
 fishaudio-drama-3-instruct:
   class: audio_evals.models.TTS.fishaudio_drama3.FishAudioDrama3
   args:
-    path: /user/baiyinan/models/TTS/drama-3
-    device: cuda
+    path: fishaudio/drama-3
     env_path: envs/fishaudio_drama3
     requirements_path: audio_evals/lib/FishDrama3/requirements.txt
     sample_params:

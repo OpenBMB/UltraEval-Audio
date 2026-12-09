@@ -21,6 +21,8 @@ def test_registry_declares_base_and_instruction_entries():
         assert entry["args"]["sample_params"]["temperature"] == 0.7
         assert entry["args"]["sample_params"]["top_p"] == 0.7
         assert entry["args"]["sample_params"]["top_k"] == 30
+        # 权重用 HuggingFace repo id，不写死集群绝对路径。
+        assert entry["args"]["path"] == "fishaudio/drama-3"
     assert (
         registry["fishaudio-drama-3-instruct"]["args"]["sample_params"]["single_chunk"]
         is True

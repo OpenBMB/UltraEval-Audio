@@ -62,8 +62,8 @@ Seed-TTS-Eval 与 MiniMax 的官方值来自技术报告 Table 4 / Table 6。官
 
 - **Seed-TTS-Eval / MiniMax**：使用 `fishaudio-drama-3` + `voice-clone` prompt；`temperature=0.7`、`top_p=0.7`、`top_k=30`、`max_new_tokens=0`
 - **重试策略**：仅对高 CER/WER 样本重试；未完整实现官方 signal checks + flagged-take regeneration，相关表格已标注口径差异
-- **上游代码**：需要预先同步 `fishaudio/fish-speech` 3.0.0 到 `third_party/fish-speech`；评测容器不会自动下载
-- **权重路径**：当前注册表使用 `/user/baiyinan/models/TTS/drama-3`，约 42 GiB
+- **上游代码**：首次运行时自动从 GitHub 克隆 `fishaudio/fish-speech` 的 `v3.0.0-beta` 到 `third_party/fish-speech`
+- **权重路径**：注册表使用 HuggingFace repo id `fishaudio/drama-3`（约 42 GiB），首次运行由 wrapper 下载到 `init_model/fishaudio/drama-3` 并复用；也可直接传本地目录
 - **评测后端**：Seed-TTS-Eval / MiniMax 使用本仓库现有 WER/CER 与 SIM-O 评测配置
 
 ## Evaluation Commands
@@ -77,7 +77,7 @@ Seed-TTS-Eval 与 MiniMax 的官方值来自技术报告 Table 4 / Table 6。官
 ## Notes
 
 - 权重约 42 GiB，推荐单卡 48 GiB 以上显存；Hopper 架构下专家层保持 FP8。
-- 依赖 `third_party/fish-speech` 3.0.0 源码；缺失时 wrapper 会直接报错，不会尝试在线克隆。
+- 依赖 `third_party/fish-speech` 3.0.0 源码；首次运行会自动从 GitHub 克隆 `v3.0.0-beta`。
 - 依赖见 [audio_evals/lib/FishDrama3/requirements.txt](../audio_evals/lib/FishDrama3/requirements.txt)。
 - `fishaudio-drama-3` 的普通推理与 infilling 由同一 wrapper 分派。
 - 模型权重遵循 Fish Audio Community License；研究与非商用用途可免费使用，年营收低于 50 万美元的主体可按许可用于商用。
