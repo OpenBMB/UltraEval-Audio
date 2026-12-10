@@ -15,8 +15,8 @@ from audio_evals.models.model import APIModel
 logger = logging.getLogger(__name__)
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-BASE_URL_ENV_VARS = ("GEMINI_TTS_BASE_URL", "GEMINI_BASE_URL", "GOOGLE_BASE_URL")
-API_KEY_ENV_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_CENTER_KEY")
+BASE_URL_ENV_VARS = ("GEMINI_TTS_BASE_URL",)
+API_KEY_ENV_VARS = ("GEMINI_TTS_KEY",)
 
 # Prompt fields that only make sense for voice-clone models. Gemini 3.8 TTS is
 # text-only, so seeing them means the wrong prompt was paired with it.
@@ -91,11 +91,10 @@ class GeminiTTS(APIModel):
     against Google's public API or an OpenAI/Gemini-compatible gateway
     (e.g. llm-center):
 
-    * base_url: ``base_url`` > ``GEMINI_TTS_BASE_URL`` > ``GEMINI_BASE_URL`` >
-      ``GOOGLE_BASE_URL`` > Google's public v1beta. A trailing ``/models`` is
-      optional; ``/v1beta``, ``/llm/v1beta`` and ``/llm/v1`` roots all work.
-    * api key: ``api_key`` > ``GEMINI_API_KEY`` > ``GOOGLE_API_KEY`` >
-      ``LLM_CENTER_KEY``.
+    * base_url: ``base_url`` argument > ``GEMINI_TTS_BASE_URL`` environment
+      variable > Google's public v1beta. A trailing ``/models`` is optional;
+      ``/v1beta``, ``/llm/v1beta`` and ``/llm/v1`` roots all work.
+    * api key: ``api_key`` argument > ``GEMINI_TTS_KEY`` environment variable.
     * auth_style: ``auto`` sends ``x-goog-api-key`` to *.googleapis.com and
       ``Authorization: Bearer`` everywhere else; can be forced to
       ``goog`` / ``bearer`` / ``query``.
