@@ -341,18 +341,45 @@ class GeminiTTS(APIModel):
         return int(match.group(1)) if match else default
 
     @staticmethod
-    def _save_audio(audio_bytes: bytes, mime_type: str) -> str:
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-            out_path = f.name
+    def _audio_suffix(mime_type: str, is_riff: bool) -> Optional[str]:
+        """Container suffix for the returned payload; None means raw PCM."""
+        mime = (mime_type or "").lower()
+        if is_riff or "wav" in mime:
+            # mime may claim wav while the payload is headerless PCM.
+            return ".wav" if is_riff else None
+        for marker, suffix in (
+            ("mpeg", ".mp3"),
+            ("mp3", ".mp3"),
+            ("ogg", ".ogg"),
+            ("opus", ".opus"),
+            ("flac", ".flac"),
+        ):
+            if marker in mime:
+                return suffix
+        return None
 
-        # Gemini 3.8 hands back a complete WAV container; write it untouched.
-        if audio_bytes[:4] == b"RIFF" and audio_bytes[8:12] == b"WAVE":
-            with open(out_path, "wb") as f:
+    @staticmethod
+    def _save_audio(audio_bytes: bytes, mime_type: str) -> str:
+        """Persist the inline audio.
+
+        Gemini 3.8 returns a complete WAV container, so — exactly like the
+        official sample writes ``inline_data.data`` straight to disk — the
+        payload is written verbatim. Only a headerless PCM body (e.g.
+        ``audio/L16;rate=24000``) is wrapped, which is what the older official
+        ``wave_file`` helper does and the only case where wrapping is correct.
+        """
+        is_riff = audio_bytes[:4] == b"RIFF" and audio_bytes[8:12] == b"WAVE"
+        suffix = GeminiTTS._audio_suffix(mime_type, is_riff)
+        if suffix:
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as f:
+                out_path = f.name
                 f.write(audio_bytes)
             return out_path
 
         sample_rate = GeminiTTS._parse_sample_rate(mime_type)
         channels = GeminiTTS._parse_channels(mime_type)
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            out_path = f.name
         with wave.open(out_path, "wb") as wf:
             wf.setnchannels(channels)
             wf.setsampwidth(2)  # signed 16-bit PCM
