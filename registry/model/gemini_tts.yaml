@@ -1,0 +1,33 @@
+# Gemini TTS (text-to-speech) models — generateContent with responseModality=AUDIO.
+# Reference: https://ai.google.dev/gemini-api/docs/speech-generation
+#
+# Endpoint / credential are resolved at runtime, nothing is pinned here:
+#   base_url: args.base_url > GEMINI_TTS_BASE_URL > GEMINI_BASE_URL > GOOGLE_BASE_URL
+#             > https://generativelanguage.googleapis.com/v1beta
+#   api key : args.api_key > GEMINI_API_KEY > GOOGLE_API_KEY > LLM_CENTER_KEY
+#
+# Public Google API (default):
+#   export GEMINI_API_KEY=...
+# LLM Center gateway (OpenAI-compatible gateway, bearer auth is picked
+# automatically for non-googleapis hosts):
+#   export GEMINI_TTS_BASE_URL=https://llm-center.modelbest.co/llm/v1beta
+#   export GEMINI_API_KEY=<llm-center key>
+# A base_url ending in /models is accepted as well.
+
+gemini-3.1-flash-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-3.1-flash-tts-preview
+    voice_name: Kore
+
+gemini-2.5-flash-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-2.5-flash-preview-tts
+    voice_name: Kore
+
+gemini-2.5-pro-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-2.5-pro-preview-tts
+    voice_name: Kore
