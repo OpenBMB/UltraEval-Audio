@@ -4,7 +4,7 @@ import os
 import re
 import tempfile
 import wave
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 import requests
@@ -22,6 +22,40 @@ API_KEY_ENV_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_CENTER_KEY")
 # (2.5 / 3.1) only understand ``voiceConfig.prebuiltVoiceConfig.voiceName``.
 VOICE_FIELD_SWITCH_VERSION = 3.8
 
+# Prompt fields that only make sense for voice-clone models. Gemini TTS accepts
+# text-only input, so seeing them means the wrong prompt was paired with it.
+AUDIO_PROMPT_FIELDS = (
+    "prompt_audio",
+    "reference_audio",
+    "reference_audio_url",
+    "prompt_text",
+    "WavPath",
+)
+
+# (text, style instruction, language, voice) recognised in a prompt payload.
+PROMPT_FIELDS = (
+    "text",
+    "instruction",
+    "instruct",
+    "style",
+    "language_code",
+    "language_hints",
+    "language",
+    "voice",
+    "speaker",
+)
+
+PREBUILT_VOICES = frozenset(
+    """
+    Zephyr Puck Charon Kore Fenrir Leda Orus Aoede Callirrhoe Autonoe Enceladus
+    Iapetus Umbriel Algieba Despina Erinome Algenib Rasalgethi Laomedeia Achernar
+    Alnilam Schedar Gacrux Pulcherrima Achird Zubenelgenubi Vindemiatrix
+    Sadachbia Sadaltager Sulafat
+    """.split()
+)
+
+_BCP47_RE = re.compile(r"^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$")
+
 
 class GeminiTTS(APIModel):
     """Google Gemini Text-to-Speech via the ``generateContent`` API.
@@ -30,26 +64,27 @@ class GeminiTTS(APIModel):
     the returned raw PCM (signed 16-bit, 24 kHz mono by default) into a WAV
     file, returning its path.
 
-    Controllable surface (mirrors the official API):
+    Prompt contract (same as the other TTS models in this repo):
 
-    * ``instructions`` — turn-level performance direction. Sent as
-      ``parts[].speechMetadata.style`` (Gemini 3.8) which is the official way to
-      steer style/tone/accent/pace. This is the "instruction" field: on the
-      generateContent API there is no separate top-level ``instructions``
-      parameter, styling is carried by ``speechMetadata.style`` (3.8) and by
-      free-form natural language inside the transcript (``prompt_prefix``).
-    * ``prompt_prefix`` — legacy style prefix, prepended to the text
-      (``"Say cheerfully: ..."`` style prompts used by 2.5/3.1 models).
-    * ``voice_name`` — one of the 30 prebuilt voices (Kore, Puck, Zephyr, ...).
-    * ``speakers`` — ``{"Joe": "Kore", "Jane": "Puck"}`` enables
-      ``multiSpeakerVoiceConfig`` (max 2 speakers); mutually exclusive with the
-      single ``voiceConfig``.
-    * ``turns`` — optional list of ``{"speaker", "text", "style"}`` parts, used
-      for multi-speaker dialogues with per-turn ``speechMetadata``.
-    * ``language_code`` — BCP-47 code, e.g. ``en-US``; auto-detected otherwise.
-    * ``text_normalization`` — ``AUTO`` / ``ENABLED`` / ``DISABLED``.
-    * Any other ``generationConfig`` keys (``temperature``, ``seed``, ...) can be
-      passed through at call time or via ``sample_params``.
+    * ``str`` or ``{"text": ...}`` (registry/prompt/tts.yaml ``tts``) — plain
+      text to synthesize.
+    * ``{"text": ..., "instruction": ...}`` (``instruct-tts``) — the style
+      instruction is honoured: Gemini 3.8 receives it as
+      ``parts[].speechMetadata.style``; 2.5/3.1 (no metadata support) get it
+      prepended to the transcript, which is the documented way to steer style
+      on those models.
+      ``instruct`` / ``style`` are accepted as aliases.
+    * multilingual prompts (``qwen3-tts``, ``qwen_audio_tts``, ``tts.yaml``):
+      ``language_code`` / ``language_hints[0]`` / BCP-47 ``language`` map to
+      ``speechConfig.languageCode``; a free-form ``language`` word (e.g.
+      ``"Chinese"``) and a dataset-column ``speaker``/``voice`` that is not one
+      of the 30 prebuilt voices are ignored (warning), since Gemini voices are
+      fixed prebuilt names.
+    * chat-style prompts (``emergent-tts-*``): the ``user`` text is used
+      verbatim; ``system`` messages are ignored because TTS models take
+      text-only input and styling lives in the transcript.
+    * voice-clone prompts (``prompt_audio`` / ``prompt_text`` / ``WavPath``)
+      raise — Gemini TTS cannot clone a voice.
 
     Endpoint and credential are configurable so the same registry entry works
     against Google's public API or an OpenAI/Gemini-compatible gateway
@@ -74,10 +109,7 @@ class GeminiTTS(APIModel):
         model_name: str = "gemini-3.8-flash-tts",
         voice_name: str = "Kore",
         language_code: Optional[str] = None,
-        instructions: Optional[str] = None,
-        prompt_prefix: Optional[str] = None,
         speakers: Optional[Dict[str, str]] = None,
-        turns: Optional[List[Dict[str, str]]] = None,
         text_normalization: Optional[str] = None,
         voice_field: str = "auto",
         api_key: Optional[str] = None,
@@ -90,13 +122,11 @@ class GeminiTTS(APIModel):
         Args:
             model_name: "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts",
                 "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", ...
-            voice_name: prebuilt voice, e.g. Kore/Puck/Charon/Zephyr/Callirrhoe
-            language_code: optional BCP-47 code, e.g. "en-US"
-            instructions: turn-level style, e.g. "excited, fast-paced"
-                (``speechMetadata.style``)
-            prompt_prefix: legacy natural-language style prefix prepended to text
-            speakers: multi-speaker alias -> voice mapping (max 2)
-            turns: per-turn [{"speaker", "text", "style"}] for dialogues
+            voice_name: default prebuilt voice (Kore/Puck/Charon/Zephyr/...);
+                a prompt may override it with ``voice``
+            language_code: default BCP-47 code; a prompt may override it
+            speakers: multi-speaker alias -> voice mapping (max 2), mutual
+                exclusive with the single ``voice_name`` path
             text_normalization: "AUTO" / "ENABLED" / "DISABLED"
             voice_field: "auto" (3.8+ -> voice, older -> prebuiltVoiceConfig),
                 or force "voice" / "prebuilt"
@@ -109,17 +139,25 @@ class GeminiTTS(APIModel):
         self.model_name = model_name
         self.voice_name = voice_name
         self.language_code = language_code
-        self.instructions = instructions
-        self.prompt_prefix = prompt_prefix
         self.speakers = dict(speakers) if speakers else None
-        self.turns = turns
         self.text_normalization = text_normalization
         self.timeout = timeout
 
+        if self.voice_name and self.voice_name not in PREBUILT_VOICES:
+            logger.warning(
+                "GeminiTTS: %r is not a known prebuilt voice", self.voice_name
+            )
         if self.speakers and len(self.speakers) > 2:
             raise ValueError(
                 f"Gemini TTS supports at most 2 speakers, got {len(self.speakers)}"
             )
+        if self.speakers:
+            unknown = [v for v in self.speakers.values() if v not in PREBUILT_VOICES]
+            if unknown:
+                raise ValueError(
+                    f"unknown Gemini prebuilt voice(s): {unknown}; "
+                    f"expected one of {sorted(PREBUILT_VOICES)}"
+                )
         self.voice_field = self._resolve_voice_field(voice_field, model_name)
 
         self.base_url = self._resolve_base_url(base_url)
@@ -215,7 +253,9 @@ class GeminiTTS(APIModel):
             return {"voice": voice_name}
         return {"prebuiltVoiceConfig": {"voiceName": voice_name}}
 
-    def _speech_config(self, voice_name: str) -> Dict[str, any]:
+    def _speech_config(
+        self, voice_name: str, language_code: Optional[str]
+    ) -> Dict[str, any]:
         config: Dict[str, any] = {}
         if self.speakers:
             config["multiSpeakerVoiceConfig"] = {
@@ -226,24 +266,116 @@ class GeminiTTS(APIModel):
             }
         else:
             config["voiceConfig"] = self._voice_config(voice_name)
-        if self.language_code:
-            config["languageCode"] = self.language_code
+        if language_code:
+            config["languageCode"] = language_code
         if self.text_normalization:
             config["textNormalization"] = self.text_normalization
         return config
 
     # ------------------------------------------------------------------ prompt
-    @staticmethod
-    def _extract_text(prompt: PromptStruct) -> str:
-        if isinstance(prompt, dict):
-            return prompt.get("text", "")
-        if isinstance(prompt, list):
-            for msg in prompt:
-                for c in msg.get("contents", []):
-                    if c.get("type") == "text":
-                        return c.get("value", "")
-            return ""
-        return str(prompt)
+    @classmethod
+    def _parse_prompt(
+        cls, prompt: PromptStruct
+    ) -> Tuple[str, Optional[str], Optional[str], Optional[str]]:
+        """Return ``(text, style, language_code, voice)`` from a rendered prompt.
+
+        Handles the prompt shapes used by the TTS datasets: bare text, the
+        ``tts`` / ``instruct-tts`` dicts, multilingual dicts and chat-style
+        message lists.
+        """
+        text: Optional[str] = None
+        style: Optional[str] = None
+        language: Optional[str] = None
+        voice: Optional[str] = None
+
+        if isinstance(prompt, str):
+            text = prompt
+        elif isinstance(prompt, dict):
+            payload = dict(prompt)
+            text = payload.pop("text", None)
+            style = payload.pop("instruction", None)
+            if not style:
+                style = payload.pop("instruct", None)
+            if not style:
+                style = payload.pop("style", None)
+
+            language = payload.pop("language_code", None)
+            if not language:
+                hints = payload.pop("language_hints", None)
+                if isinstance(hints, (list, tuple)) and hints:
+                    language = str(hints[0])
+            if not language:
+                lang = payload.pop("language", None)
+                if isinstance(lang, str) and _BCP47_RE.match(lang):
+                    language = lang
+                elif lang:
+                    logger.info(
+                        "GeminiTTS: ignoring free-form language %r "
+                        "(expected a BCP-47 code such as en-US)",
+                        lang,
+                    )
+
+            candidate = payload.pop("voice", None) or payload.pop("speaker", None)
+            if candidate:
+                if str(candidate) in PREBUILT_VOICES:
+                    voice = str(candidate)
+                else:
+                    logger.warning(
+                        "GeminiTTS: ignoring voice/speaker %r from the prompt "
+                        "(not a prebuilt Gemini voice)",
+                        candidate,
+                    )
+
+            audio_fields = sorted(k for k in payload if k in AUDIO_PROMPT_FIELDS)
+            if audio_fields:
+                raise ValueError(
+                    "Gemini TTS accepts text-only input; the prompt carries "
+                    f"voice-clone field(s) {audio_fields}. Use a text or "
+                    "instruction prompt instead of a voice-clone prompt."
+                )
+            unknown = sorted(set(payload) - set(PROMPT_FIELDS))
+            if unknown:
+                raise ValueError(
+                    "Gemini TTS does not accept {} in the prompt. Supported "
+                    "fields: {}.".format(", ".join(unknown), ", ".join(PROMPT_FIELDS))
+                )
+        elif isinstance(prompt, list):
+            text_parts: List[str] = []
+            style_parts: List[str] = []
+            for message in prompt:
+                if not isinstance(message, dict):
+                    raise TypeError("chat prompts must be a list of message dicts")
+                role = message.get("role", "user")
+                for content in message.get("contents", []) or []:
+                    ctype = content.get("type")
+                    value = content.get("value")
+                    if ctype == "text":
+                        if role == "system":
+                            logger.info(
+                                "GeminiTTS: ignoring system message (TTS takes "
+                                "text-only input; style comes from the transcript)"
+                            )
+                            continue
+                        text_parts.append(value or "")
+                    elif ctype in ("instruction", "instruct", "style"):
+                        style_parts.append(value or "")
+                    elif ctype in ("audio", "image", "video"):
+                        raise ValueError(
+                            f"Gemini TTS accepts text-only input, got {ctype!r}"
+                        )
+                    else:
+                        raise ValueError(f"unsupported prompt content type {ctype!r}")
+            text = "\n\n".join(p for p in text_parts if p) or None
+            style = "\n\n".join(p for p in style_parts if p) or None
+        else:
+            raise TypeError(
+                "Gemini TTS expects a string, a prompt dict or a chat message list, "
+                f"got {type(prompt)!r}"
+            )
+
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("prompt must contain a non-empty 'text' field")
+        return text, style, language, voice
 
     @staticmethod
     def _parse_sample_rate(mime_type: str, default: int = 24000) -> int:
@@ -263,68 +395,31 @@ class GeminiTTS(APIModel):
             return int(match.group(1))
         return default
 
-    def _build_parts(
-        self,
-        text: str,
-        style: Optional[str],
-    ) -> List[Dict[str, any]]:
-        if self.turns:
-            parts = []
-            for turn in self.turns:
-                if not isinstance(turn, dict):
-                    raise ValueError(
-                        "turns must be a list of {speaker, text, style} dicts"
-                    )
-                turn_text = turn.get("text", "")
-                if not turn_text:
-                    raise ValueError("every turn requires a non-empty text")
-                part: Dict[str, any] = {"text": turn_text}
-                metadata: Dict[str, str] = {}
-                speaker = turn.get("speaker")
-                if speaker:
-                    if self.speakers and speaker not in self.speakers:
-                        raise ValueError(
-                            f"turn speaker {speaker!r} is not configured in speakers"
-                        )
-                    metadata["speaker"] = speaker
-                turn_style = turn.get("style", style)
-                if turn_style:
-                    metadata["style"] = turn_style
-                if metadata:
-                    part["speechMetadata"] = metadata
-                parts.append(part)
-            return parts
-
-        if self.prompt_prefix:
-            text = f"{self.prompt_prefix}\n\n{text}"
-        part = {"text": text}
-        if style:
-            part["speechMetadata"] = {"style": style}
-        return [part]
-
     # ------------------------------------------------------------------ request
     def _inference(self, prompt: PromptStruct, **kwargs) -> str:
-        text = self._extract_text(prompt)
-        if not text and not self.turns:
-            raise ValueError("No text found in prompt for TTS")
+        text, style, language, voice = self._parse_prompt(prompt)
 
-        voice_name = kwargs.pop("voice_name", self.voice_name)
-        language_code = kwargs.pop("language", self.language_code)
-        style = kwargs.pop("instructions", self.instructions)
-        style = kwargs.pop("style", style)
+        style = kwargs.pop("instructions", None) or kwargs.pop("style", None) or style
+        voice_name = kwargs.pop("voice_name", None) or voice or self.voice_name
+        language_code = kwargs.pop("language", None) or language or self.language_code
 
-        speech_config = self._speech_config(voice_name)
-        if language_code:
-            speech_config["languageCode"] = language_code
+        part: Dict[str, any] = {}
+        if style and self.voice_field == "voice":
+            part["speechMetadata"] = {"style": style}
+        elif style:
+            # 2.5/3.1 have no speechMetadata; the documented way to steer them
+            # is natural language in the transcript.
+            text = f"{style}\n\n{text}"
+        part["text"] = text
 
         generation_config = {
             "responseModalities": ["AUDIO"],
-            "speechConfig": speech_config,
+            "speechConfig": self._speech_config(voice_name, language_code),
         }
         generation_config.update(kwargs)
 
         payload = {
-            "contents": [{"role": "user", "parts": self._build_parts(text, style)}],
+            "contents": [{"role": "user", "parts": [part]}],
             "generationConfig": generation_config,
         }
 
@@ -347,8 +442,8 @@ class GeminiTTS(APIModel):
 
         data = response.json()
         try:
-            part = data["candidates"][0]["content"]["parts"][0]
-            inline_data = part["inlineData"]
+            audio_part = data["candidates"][0]["content"]["parts"][0]
+            inline_data = audio_part["inlineData"]
             audio_b64 = inline_data["data"]
             mime_type = inline_data.get("mimeType", "")
         except (KeyError, IndexError) as e:

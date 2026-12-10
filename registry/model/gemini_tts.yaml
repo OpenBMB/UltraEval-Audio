@@ -14,13 +14,18 @@
 #   export GEMINI_TTS_BASE_URL=https://llm-center.modelbest.co/llm/v1beta
 #   export GEMINI_API_KEY=<llm-center key>
 #
-# Optional style / speaker controls (all live under args):
-#   instructions: "excited, fast-paced"     # speechMetadata.style (3.8 turn-level)
-#   prompt_prefix: "Say in a spooky whisper" # legacy prefix for 2.5/3.1 models
-#   speakers: {Joe: Kore, Jane: Puck}        # multi-speaker (max 2), mutually
-#                                            # exclusive with voice_name
-#   turns: [{speaker: Joe, text: Hi}, ...]   # per-turn dialogue with metadata
-#   language_code: en-US
+# Input contract follows the repo's TTS prompts:
+#   tts / tts.yaml          -> {"text": ...}                     plain synthesis
+#   instruct-tts            -> {"text": ..., "instruction": ...}  style is honoured:
+#                              3.8  -> parts[].speechMetadata.style
+#                              2.5/3.1 -> instruction prepended to the transcript
+#   multilingual prompts    -> text + language_code / language_hints / BCP-47 language
+#                              -> speechConfig.languageCode
+#   voice-clone prompts     -> rejected (Gemini TTS takes text-only input)
+#
+# Optional args:
+#   speakers: {Joe: Kore, Jane: Puck}   # multi-speaker (max 2), replaces voice_name
+#   language_code: en-US               # default when the prompt has no language
 #   text_normalization: AUTO | ENABLED | DISABLED
 #
 # 3.8 uses voiceConfig.voice; 2.5/3.1 use voiceConfig.prebuiltVoiceConfig.voiceName —
