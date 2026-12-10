@@ -4,7 +4,7 @@ import os
 import re
 import tempfile
 import wave
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 from urllib.parse import urlparse
 
 import requests
@@ -18,12 +18,8 @@ DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 BASE_URL_ENV_VARS = ("GEMINI_TTS_BASE_URL", "GEMINI_BASE_URL", "GOOGLE_BASE_URL")
 API_KEY_ENV_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "LLM_CENTER_KEY")
 
-# Gemini 3.8 TTS moved the speaker id to ``voiceConfig.voice``; earlier models
-# (2.5 / 3.1) only understand ``voiceConfig.prebuiltVoiceConfig.voiceName``.
-VOICE_FIELD_SWITCH_VERSION = 3.8
-
-# Prompt fields that only make sense for voice-clone models. Gemini TTS accepts
-# text-only input, so seeing them means the wrong prompt was paired with it.
+# Prompt fields that only make sense for voice-clone models. Gemini 3.8 TTS is
+# text-only, so seeing them means the wrong prompt was paired with it.
 AUDIO_PROMPT_FIELDS = (
     "prompt_audio",
     "reference_audio",
@@ -58,31 +54,36 @@ _BCP47_RE = re.compile(r"^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$")
 
 
 class GeminiTTS(APIModel):
-    """Google Gemini Text-to-Speech via the ``generateContent`` API.
+    """Google Gemini 3.8 Flash TTS via the ``generateContent`` API.
 
-    Sets the response modality to ``AUDIO``, sends a ``speechConfig`` and wraps
-    the returned raw PCM (signed 16-bit, 24 kHz mono by default) into a WAV
-    file, returning its path.
+    Request shape follows the official Gemini 3.8 sample:
+
+    .. code-block:: json
+
+        {
+          "contents": [{"role": "user", "parts": [
+              {"text": "...", "speechMetadata": {"style": "cheerful and friendly"}}]}],
+          "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"voice": "Kore"}}}
+        }
+
+    Gemini 3.8 returns a complete WAV file in ``inlineData``; if a plain PCM
+    payload is returned instead it is wrapped into a WAV locally.
 
     Prompt contract (same as the other TTS models in this repo):
 
-    * ``str`` or ``{"text": ...}`` (registry/prompt/tts.yaml ``tts``) — plain
-      text to synthesize.
-    * ``{"text": ..., "instruction": ...}`` (``instruct-tts``) — the style
-      instruction is honoured: Gemini 3.8 receives it as
-      ``parts[].speechMetadata.style``; 2.5/3.1 (no metadata support) get it
-      prepended to the transcript, which is the documented way to steer style
-      on those models.
-      ``instruct`` / ``style`` are accepted as aliases.
-    * multilingual prompts (``qwen3-tts``, ``qwen_audio_tts``, ``tts.yaml``):
-      ``language_code`` / ``language_hints[0]`` / BCP-47 ``language`` map to
-      ``speechConfig.languageCode``; a free-form ``language`` word (e.g.
-      ``"Chinese"``) and a dataset-column ``speaker``/``voice`` that is not one
-      of the 30 prebuilt voices are ignored (warning), since Gemini voices are
-      fixed prebuilt names.
-    * chat-style prompts (``emergent-tts-*``): the ``user`` text is used
-      verbatim; ``system`` messages are ignored because TTS models take
-      text-only input and styling lives in the transcript.
+    * ``str`` or ``{"text": ...}`` (``tts``) — plain text to synthesize.
+    * ``{"text": ..., "instruction": ...}`` (``instruct-tts``; ``instruct`` /
+      ``style`` are aliases) — the instruction is sent as
+      ``parts[].speechMetadata.style``, which is how 3.8 steers style, accent
+      and pace. The transcript itself is never rewritten.
+    * multilingual prompts — ``language_code`` / ``language_hints[0]`` /
+      BCP-47 ``language`` map to ``speechConfig.languageCode``; a free-form
+      ``language`` word (e.g. ``"Chinese"``) is ignored because 3.8 detects the
+      language automatically.
+    * chat-style prompts (``emergent-tts-*``) — the ``user`` text is used
+      verbatim; ``system`` messages are ignored (TTS takes text-only input).
     * voice-clone prompts (``prompt_audio`` / ``prompt_text`` / ``WavPath``)
       raise — Gemini TTS cannot clone a voice.
 
@@ -100,8 +101,8 @@ class GeminiTTS(APIModel):
       ``goog`` / ``bearer`` / ``query``.
 
     References:
+      https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash-tts
       https://ai.google.dev/gemini-api/docs/speech-generation
-      https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts
     """
 
     def __init__(
@@ -109,9 +110,7 @@ class GeminiTTS(APIModel):
         model_name: str = "gemini-3.8-flash-tts",
         voice_name: str = "Kore",
         language_code: Optional[str] = None,
-        speakers: Optional[Dict[str, str]] = None,
         text_normalization: Optional[str] = None,
-        voice_field: str = "auto",
         api_key: Optional[str] = None,
         base_url: Optional[str] = None,
         auth_style: str = "auto",
@@ -120,16 +119,11 @@ class GeminiTTS(APIModel):
     ):
         """
         Args:
-            model_name: "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts",
-                "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", ...
-            voice_name: default prebuilt voice (Kore/Puck/Charon/Zephyr/...);
-                a prompt may override it with ``voice``
-            language_code: default BCP-47 code; a prompt may override it
-            speakers: multi-speaker alias -> voice mapping (max 2), mutual
-                exclusive with the single ``voice_name`` path
+            model_name: Gemini TTS model id, default "gemini-3.8-flash-tts"
+            voice_name: prebuilt voice (Kore/Puck/Charon/Zephyr/...); a prompt
+                may override it with ``voice``
+            language_code: default BCP-47 code; 3.8 auto-detects otherwise
             text_normalization: "AUTO" / "ENABLED" / "DISABLED"
-            voice_field: "auto" (3.8+ -> voice, older -> prebuiltVoiceConfig),
-                or force "voice" / "prebuilt"
             api_key: Gemini/gateway key; falls back to the env vars above
             base_url: endpoint override; falls back to the env vars above
             auth_style: "auto" | "goog" | "bearer" | "query"
@@ -139,7 +133,6 @@ class GeminiTTS(APIModel):
         self.model_name = model_name
         self.voice_name = voice_name
         self.language_code = language_code
-        self.speakers = dict(speakers) if speakers else None
         self.text_normalization = text_normalization
         self.timeout = timeout
 
@@ -147,18 +140,6 @@ class GeminiTTS(APIModel):
             logger.warning(
                 "GeminiTTS: %r is not a known prebuilt voice", self.voice_name
             )
-        if self.speakers and len(self.speakers) > 2:
-            raise ValueError(
-                f"Gemini TTS supports at most 2 speakers, got {len(self.speakers)}"
-            )
-        if self.speakers:
-            unknown = [v for v in self.speakers.values() if v not in PREBUILT_VOICES]
-            if unknown:
-                raise ValueError(
-                    f"unknown Gemini prebuilt voice(s): {unknown}; "
-                    f"expected one of {sorted(PREBUILT_VOICES)}"
-                )
-        self.voice_field = self._resolve_voice_field(voice_field, model_name)
 
         self.base_url = self._resolve_base_url(base_url)
         self.api_key = self._resolve_api_key(api_key)
@@ -166,9 +147,8 @@ class GeminiTTS(APIModel):
         self.url = self._build_url(self.base_url, self.model_name)
 
         logger.info(
-            "GeminiTTS ready: model=%s voice_field=%s url=%s auth=%s",
+            "GeminiTTS ready: model=%s url=%s auth=%s",
             self.model_name,
-            self.voice_field,
             self.url,
             self.auth_style,
         )
@@ -224,23 +204,6 @@ class GeminiTTS(APIModel):
             return "goog"
         return "bearer"
 
-    @staticmethod
-    def _resolve_voice_field(voice_field: str, model_name: str) -> str:
-        voice_field = (voice_field or "auto").strip().lower()
-        if voice_field != "auto":
-            if voice_field not in {"voice", "prebuilt"}:
-                raise ValueError(
-                    f"unsupported voice_field {voice_field!r}, "
-                    "expected one of: auto, voice, prebuilt"
-                )
-            return voice_field
-        match = re.search(r"(\d+)\.(\d+)", model_name)
-        if match:
-            version = float(f"{match.group(1)}.{match.group(2)}")
-            if version >= VOICE_FIELD_SWITCH_VERSION:
-                return "voice"
-        return "prebuilt"
-
     def _auth_kwargs(self) -> Dict[str, any]:
         if self.auth_style == "goog":
             return {"headers": {"x-goog-api-key": self.api_key}}
@@ -248,24 +211,10 @@ class GeminiTTS(APIModel):
             return {"headers": {"Authorization": f"Bearer {self.api_key}"}}
         return {"headers": {}, "params": {"key": self.api_key}}
 
-    def _voice_config(self, voice_name: str) -> Dict[str, any]:
-        if self.voice_field == "voice":
-            return {"voice": voice_name}
-        return {"prebuiltVoiceConfig": {"voiceName": voice_name}}
-
     def _speech_config(
         self, voice_name: str, language_code: Optional[str]
     ) -> Dict[str, any]:
-        config: Dict[str, any] = {}
-        if self.speakers:
-            config["multiSpeakerVoiceConfig"] = {
-                "speakerVoiceConfigs": [
-                    {"speaker": alias, "voiceConfig": self._voice_config(voice)}
-                    for alias, voice in self.speakers.items()
-                ]
-            }
-        else:
-            config["voiceConfig"] = self._voice_config(voice_name)
+        config: Dict[str, any] = {"voiceConfig": {"voice": voice_name}}
         if language_code:
             config["languageCode"] = language_code
         if self.text_normalization:
@@ -311,7 +260,7 @@ class GeminiTTS(APIModel):
                 elif lang:
                     logger.info(
                         "GeminiTTS: ignoring free-form language %r "
-                        "(expected a BCP-47 code such as en-US)",
+                        "(Gemini 3.8 auto-detects; pass a BCP-47 code to force one)",
                         lang,
                     )
 
@@ -340,8 +289,8 @@ class GeminiTTS(APIModel):
                     "fields: {}.".format(", ".join(unknown), ", ".join(PROMPT_FIELDS))
                 )
         elif isinstance(prompt, list):
-            text_parts: List[str] = []
-            style_parts: List[str] = []
+            text_parts = []
+            style_parts = []
             for message in prompt:
                 if not isinstance(message, dict):
                     raise TypeError("chat prompts must be a list of message dicts")
@@ -353,7 +302,7 @@ class GeminiTTS(APIModel):
                         if role == "system":
                             logger.info(
                                 "GeminiTTS: ignoring system message (TTS takes "
-                                "text-only input; style comes from the transcript)"
+                                "text-only input; style comes from speechMetadata)"
                             )
                             continue
                         text_parts.append(value or "")
@@ -377,23 +326,43 @@ class GeminiTTS(APIModel):
             raise ValueError("prompt must contain a non-empty 'text' field")
         return text, style, language, voice
 
+    # ------------------------------------------------------------------ audio
     @staticmethod
     def _parse_sample_rate(mime_type: str, default: int = 24000) -> int:
         if not mime_type:
             return default
         match = re.search(r"rate=(\d+)", mime_type)
-        if match:
-            return int(match.group(1))
-        return default
+        return int(match.group(1)) if match else default
 
     @staticmethod
     def _parse_channels(mime_type: str, default: int = 1) -> int:
         if not mime_type:
             return default
         match = re.search(r"channels=(\d+)", mime_type)
-        if match:
-            return int(match.group(1))
-        return default
+        return int(match.group(1)) if match else default
+
+    @staticmethod
+    def _save_audio(audio_bytes: bytes, mime_type: str) -> str:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            out_path = f.name
+
+        # Gemini 3.8 hands back a complete WAV container; write it untouched.
+        if audio_bytes[:4] == b"RIFF" and audio_bytes[8:12] == b"WAVE":
+            with open(out_path, "wb") as f:
+                f.write(audio_bytes)
+            return out_path
+
+        sample_rate = GeminiTTS._parse_sample_rate(mime_type)
+        channels = GeminiTTS._parse_channels(mime_type)
+        with wave.open(out_path, "wb") as wf:
+            wf.setnchannels(channels)
+            wf.setsampwidth(2)  # signed 16-bit PCM
+            wf.setframerate(sample_rate)
+            wf.writeframes(audio_bytes)
+        logger.info(
+            "Gemini TTS PCM wrapped to WAV (%d Hz, %d ch)", sample_rate, channels
+        )
+        return out_path
 
     # ------------------------------------------------------------------ request
     def _inference(self, prompt: PromptStruct, **kwargs) -> str:
@@ -403,14 +372,9 @@ class GeminiTTS(APIModel):
         voice_name = kwargs.pop("voice_name", None) or voice or self.voice_name
         language_code = kwargs.pop("language", None) or language or self.language_code
 
-        part: Dict[str, any] = {}
-        if style and self.voice_field == "voice":
+        part: Dict[str, any] = {"text": text}
+        if style:
             part["speechMetadata"] = {"style": style}
-        elif style:
-            # 2.5/3.1 have no speechMetadata; the documented way to steer them
-            # is natural language in the transcript.
-            text = f"{style}\n\n{text}"
-        part["text"] = text
 
         generation_config = {
             "responseModalities": ["AUDIO"],
@@ -449,22 +413,6 @@ class GeminiTTS(APIModel):
         except (KeyError, IndexError) as e:
             raise RuntimeError(f"Unexpected Gemini TTS response: {data}") from e
 
-        pcm_bytes = base64.b64decode(audio_b64)
-        sample_rate = self._parse_sample_rate(mime_type)
-        channels = self._parse_channels(mime_type)
-
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-            out_path = f.name
-        with wave.open(out_path, "wb") as wf:
-            wf.setnchannels(channels)
-            wf.setsampwidth(2)  # signed 16-bit PCM
-            wf.setframerate(sample_rate)
-            wf.writeframes(pcm_bytes)
-
-        logger.info(
-            "Gemini TTS audio saved to %s (%d Hz, %d ch)",
-            out_path,
-            sample_rate,
-            channels,
-        )
+        out_path = self._save_audio(base64.b64decode(audio_b64), mime_type)
+        logger.info("Gemini TTS audio saved to %s", out_path)
         return out_path
