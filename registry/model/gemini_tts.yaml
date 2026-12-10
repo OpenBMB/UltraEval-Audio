@@ -1,5 +1,7 @@
-# Gemini TTS (text-to-speech) models — generateContent with responseModality=AUDIO.
-# Reference: https://ai.google.dev/gemini-api/docs/speech-generation
+# Gemini TTS models — generateContent with responseModality=AUDIO.
+# Reference:
+#   https://ai.google.dev/gemini-api/docs/speech-generation
+#   https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash-tts
 #
 # Endpoint / credential are resolved at runtime, nothing is pinned here:
 #   base_url: args.base_url > GEMINI_TTS_BASE_URL > GEMINI_BASE_URL > GOOGLE_BASE_URL
@@ -8,16 +10,32 @@
 #
 # Public Google API (default):
 #   export GEMINI_API_KEY=...
-# LLM Center gateway (OpenAI-compatible gateway, bearer auth is picked
-# automatically for non-googleapis hosts):
+# LLM Center gateway (bearer auth is picked automatically for non-googleapis hosts):
 #   export GEMINI_TTS_BASE_URL=https://llm-center.modelbest.co/llm/v1beta
 #   export GEMINI_API_KEY=<llm-center key>
-# A base_url ending in /models is accepted as well.
+#
+# Optional style / speaker controls (all live under args):
+#   instructions: "excited, fast-paced"     # speechMetadata.style (3.8 turn-level)
+#   prompt_prefix: "Say in a spooky whisper" # legacy prefix for 2.5/3.1 models
+#   speakers: {Joe: Kore, Jane: Puck}        # multi-speaker (max 2), mutually
+#                                            # exclusive with voice_name
+#   turns: [{speaker: Joe, text: Hi}, ...]   # per-turn dialogue with metadata
+#   language_code: en-US
+#   text_normalization: AUTO | ENABLED | DISABLED
+#
+# 3.8 uses voiceConfig.voice; 2.5/3.1 use voiceConfig.prebuiltVoiceConfig.voiceName —
+# the adapter switches on the model version automatically (override: voice_field).
 
-gemini-3.1-flash-tts:
+gemini-3.8-flash-tts:
   class: audio_evals.models.TTS.gemini_tts.GeminiTTS
   args:
-    model_name: gemini-3.1-flash-tts-preview
+    model_name: gemini-3.8-flash-tts
+    voice_name: Kore
+
+gemini-3.8-flash-lite-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-3.8-flash-lite-tts
     voice_name: Kore
 
 gemini-2.5-flash-tts:
@@ -26,8 +44,20 @@ gemini-2.5-flash-tts:
     model_name: gemini-2.5-flash-preview-tts
     voice_name: Kore
 
+gemini-2.5-flash-lite-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-2.5-flash-lite-preview-tts
+    voice_name: Kore
+
 gemini-2.5-pro-tts:
   class: audio_evals.models.TTS.gemini_tts.GeminiTTS
   args:
     model_name: gemini-2.5-pro-preview-tts
+    voice_name: Kore
+
+gemini-3.1-flash-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-3.1-flash-tts-preview
     voice_name: Kore
