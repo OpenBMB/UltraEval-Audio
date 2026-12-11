@@ -35,6 +35,8 @@ UltraEval-Audio——全球首个同时支持语音理解和语音生成评估�
 
 # 更新日志🔥
 
+- [2026/12/08]
+  - 支持 **[IndexTTS-2.5](replication/IndexTTS2.5.md)** 评测（`indextts2.5`），覆盖中文、英文、日语、西班牙语和阿拉伯语零样本音色克隆，并提供 Seed-TTS-Eval 与 MiniMax-MLS-Test 复现结果。
 - [2026/11/26]
   - 支持 **[Breeze TTS 2](replication/BreezeTTS2.md)** 评测（`breeze-tts-2`、`breeze-tts-2-instruct`），覆盖 Seed-TTS-Eval、CV3 zero-shot 以及 InstructTTSEval。
   - 支持 **[Fish Audio Drama 3](replication/FishAudioDrama3.md)** 评测（`fishaudio-drama-3`、`fishaudio-drama-3-instruct`），覆盖 Seed-TTS-Eval、MiniMax 多语言 TTS 以及 Ming-Freeform 语音编辑。

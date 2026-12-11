@@ -1,0 +1,3 @@
+# The official runtime and its dependencies are installed by the wrapper's
+# pre-command from the pinned v2.5.0 checkout in ./third_party/index-tts.
+soundfile
