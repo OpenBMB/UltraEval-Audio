@@ -1,0 +1,43 @@
+# Gemini 3.8 Flash TTS — generateContent with responseModality=AUDIO.
+# Reference: https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash-tts
+#
+# Only the current 3.8 family is registered (flash + flash-lite); the earlier
+# preview TTS models (gemini-2.5-*-tts, gemini-3.1-flash-tts-preview) are
+# intentionally not added.
+#
+# Endpoint / credential are resolved at runtime, nothing is pinned here:
+#   base_url: args.base_url > GEMINI_TTS_BASE_URL
+#             > https://generativelanguage.googleapis.com/v1beta
+#   api key : args.api_key > GEMINI_TTS_KEY
+#
+# Public Google API (default):
+#   export GEMINI_TTS_KEY=...
+# LLM Center gateway (bearer auth is picked automatically for non-googleapis hosts):
+#   export GEMINI_TTS_BASE_URL=https://llm-center.modelbest.co/llm/v1beta
+#   export GEMINI_TTS_KEY=<llm-center key>
+#
+# Input contract follows the repo's TTS prompts:
+#   tts / tts.yaml       -> {"text": ...}
+#   instruct-tts         -> {"text": ..., "instruction": ...}
+#                           instruction -> parts[].speechMetadata.style
+#                           (the transcript is never rewritten)
+#   multilingual prompts -> text + BCP-47 language_code / language_hints
+#                           -> speechConfig.languageCode (3.8 auto-detects otherwise)
+#   voice-clone prompts  -> rejected (Gemini TTS takes text-only input)
+#
+# Optional args:
+#   voice_name: Kore            # prebuilt voice; prompt `voice` overrides it
+#   language_code: en-US       # default when the prompt has no language
+#   text_normalization: AUTO | ENABLED | DISABLED
+
+gemini-3.8-flash-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-3.8-flash-tts
+    voice_name: Kore
+
+gemini-3.8-flash-lite-tts:
+  class: audio_evals.models.TTS.gemini_tts.GeminiTTS
+  args:
+    model_name: gemini-3.8-flash-lite-tts
+    voice_name: Kore
