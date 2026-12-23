@@ -46,7 +46,7 @@ class ExistMatch(Evaluator):
             return {"match": 0, "pred": pred, "ref": label}
 
         if type(label) in [int, float]:
-            pred, label = float(pred), float(label)
+            return EM()(pred, label)
         elif isinstance(label, str):
             pred, label = str(pred).strip().lower(), label.strip().lower()
 
