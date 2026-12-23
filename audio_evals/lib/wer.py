@@ -57,8 +57,8 @@ def compute_wer(refs, hyps, language="13a"):
         if len(refs) > 1 and i == 0:
             print(f"ref: {ref}")
             print(f"pred: {pred}")
-            print(f"ref_items:\n{ref_items}\n{len(ref_items)}\n{ref_items[0]}")
-            print(f"pred_items:\n{pred_items}\n{len(ref_items)}\n{ref_items[0]}")
+            print(f"ref_items:\n{ref_items}\n{len(ref_items)}")
+            print(f"pred_items:\n{pred_items}\n{len(pred_items)}")
         distance += ed.eval(ref_items, pred_items)
         ref_length += len(ref_items)
     return distance / ref_length
