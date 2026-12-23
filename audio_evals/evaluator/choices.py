@@ -59,8 +59,12 @@ class ChoicesEval(Evaluator):
             else:
                 result = None
         elif model_predict:
-            # Get choices from kwargs
-            result = 1 if model_predict.lower() == choices[label.lower().strip().replace('-', ' ')].lower() else 0
+            # Constant and list-valued choices preserve hyphens. Column-based
+            # choices use spaces, so only normalize if there is no exact match.
+            key = label.lower()
+            if key not in choices:
+                key = key.replace('-', ' ')
+            result = 1 if model_predict == choices[key] else 0
         
         return {
             "match": result,  # 1, 0, or None
