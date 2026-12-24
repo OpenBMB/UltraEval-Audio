@@ -38,17 +38,13 @@ class ChoicesEval(Evaluator):
             bare = re.match(r"\(?([A-Z])(?![A-Za-z])", pred)
             if bare and bare.group(1) in choice_letters:
                 model_predict = bare.group(1)
-            # This situation may occur when the answer given by model is "The answer is A."
-            elif len(pred) > 1:
-                if pred[-2] in choice_letters:
-                    model_predict = pred[-2]
-                else:
-                    print(f'Wrong format response: {pred}')
-                    is_format_error = True
             else:
-                print(f'Wrong format response: {pred}')
-                is_format_error = True
-        else:
+                # A final option can be bare or parenthesized, with optional punctuation.
+                trailing = re.search(r"(?<![A-Za-z0-9_])([A-Z])\)?[^\w]?$", pred)
+                if trailing and trailing.group(1) in choice_letters:
+                    model_predict = trailing.group(1)
+
+        if model_predict is None:
             print(f'Wrong format response: {pred}')
             is_format_error = True
         
