@@ -189,8 +189,13 @@ class MCQ(Evaluator):
         for template in templates:
             for choice in ["a", "b", "c", "d"]:
                 filled = template.replace("[CHOICE]", choice)
-                pattern = re.escape(filled) + (
-                    r"(?![A-Za-z0-9])" if filled[-1].isalnum() else ""
+                # A choice letter at either end of the template must not be part of
+                # a longer word: "the answer is a" inside "the answer is actually",
+                # or "a is the best answer" inside "idea is the best answer".
+                pattern = (
+                    (r"(?<![A-Za-z0-9])" if template.startswith("[CHOICE]") else "")
+                    + re.escape(filled)
+                    + (r"(?![A-Za-z0-9])" if filled[-1].isalnum() else "")
                 )
                 if re.search(pattern, response):
                     return choice.upper()
