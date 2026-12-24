@@ -1,3 +1,4 @@
+import re
 from audio_evals.evaluator.base import Evaluator
 import random
 from typing import Dict
@@ -187,7 +188,11 @@ class MCQ(Evaluator):
 
         for template in templates:
             for choice in ["a", "b", "c", "d"]:
-                if template.replace("[CHOICE]", choice) in response:
+                filled = template.replace("[CHOICE]", choice)
+                pattern = re.escape(filled) + (
+                    r"(?![A-Za-z0-9])" if filled[-1].isalnum() else ""
+                )
+                if re.search(pattern, response):
                     return choice.upper()
 
         for choice in ["a", "b", "c", "d"]:

@@ -1,3 +1,4 @@
+import re
 from .base import Evaluator
 import numpy as np
 from typing import Dict, List, Optional, Union
@@ -33,9 +34,10 @@ class ChoicesEval(Evaluator):
         is_format_error = False
         
         if pred and pred != 'None':
-            # Check if first character is a valid choice
-            if pred[0] in choice_letters:
-                model_predict = pred[0]
+            # Match a leading choice letter (optionally parenthesized) only at a word boundary
+            bare = re.match(r"\(?([A-Z])(?![A-Za-z])", pred)
+            if bare and bare.group(1) in choice_letters:
+                model_predict = bare.group(1)
             # This situation may occur when the answer given by model is "The answer is A."
             elif len(pred) > 1:
                 if pred[-2] in choice_letters:
