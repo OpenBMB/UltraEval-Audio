@@ -76,14 +76,16 @@ class NaiveMean(AggPolicy):
 
     def _agg(self, score_detail: List[Dict[str, any]]) -> Dict[str, float]:
         res = {}
-        if not self.need_score_col:
-            for k, v in score_detail[0].items():
-                if isinstance(v, (int, float)):
-                    self.need_score_col.append(k)
-                else:
-                    print(f"ignore {k} as it is not a number, but {v}")
-        for item in self.need_score_col:
+        # A metric may be missing or None on the first example (e.g. a
+        # choice that could not be parsed). Infer columns for this batch only.
+        columns = self.need_score_col or dict.fromkeys(
+            key for row in score_detail for key, value in row.items()
+            if isinstance(value, (int, float))
+        )
+        for item in columns:
             valid_l = [c[item] for c in score_detail if c.get(item) is not None]
+            if not self.need_score_col and not all(isinstance(v, (int, float)) for v in valid_l):
+                continue
             name, factor = scaled_name_and_factor(item)
             res[name] = sum(valid_l) / len(valid_l) * factor
         return res
