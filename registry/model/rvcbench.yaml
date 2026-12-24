@@ -1,0 +1,17 @@
+# RVCBench 官方打分器（判官，不是被测模型）。隔离环境 envs/rvcbench 安装 pip 包
+# rvcbench 2.2.1 的 [eval] 依赖；权重不随包走，首次运行时在隔离环境内调用官方
+# `rvcbench setup-scorers` 自动下载并按 scorer_lock.json 校验 sha256，缓存到
+# init_model/rvcbench（assets/ + cache/whisper/medium.pt）。
+# 离线环境可提前同步该目录，或把 asset_dir 改为已有的本地权重目录。
+#
+# device: auto —— 有卡就把 Whisper-medium / ECAPA / UTMOS / 情感模型放到卡上（合计不到
+# 5GB 显存，与被测 TTS 共卡没问题），没卡退回 CPU（Whisper medium 在 CPU 上一条要十几秒）。
+rvcbench-scorer:
+  class: audio_evals.models.rvcbench_scorer.RVCBenchScorer
+  args:
+    asset_dir: init_model/rvcbench
+    device: auto
+    work_dir: tmp/rvcbench_transform
+    timeout: 3600
+    env_path: envs/rvcbench
+    requirements_path: audio_evals/lib/rvcbench/requirements.txt

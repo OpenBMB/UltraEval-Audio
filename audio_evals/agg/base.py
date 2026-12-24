@@ -6,7 +6,7 @@ import sacrebleu
 from jiwer import cer, wer
 from sklearn.metrics import accuracy_score
 
-from audio_evals.lib.coco import compute_caption
+from audio_evals.agg.scale import scaled_name_and_factor
 from audio_evals.lib.wer import compute_wer
 
 
@@ -84,10 +84,8 @@ class NaiveMean(AggPolicy):
                     print(f"ignore {k} as it is not a number, but {v}")
         for item in self.need_score_col:
             valid_l = [c[item] for c in score_detail if c.get(item) is not None]
-            if "%" in item:
-                res[item] = sum(valid_l) / len(valid_l)
-            else:
-                res[f"{item}(%)"] = sum(valid_l) / len(valid_l) * 100
+            name, factor = scaled_name_and_factor(item)
+            res[name] = sum(valid_l) / len(valid_l) * factor
         return res
 
 
@@ -140,6 +138,8 @@ class BLEU(AggPolicy):
 
 class Coco(AggPolicy):
     def _agg(self, score_detail: List[Dict[str, any]]) -> Dict[str, float]:
+        from audio_evals.lib.coco import compute_caption
+
         predl, refl = [str(item["pred"]) for item in score_detail], [
             item["ref"] for item in score_detail
         ]

@@ -1,0 +1,168 @@
+# RVCBench full-v1 preview（arXiv 2602.00443，pip 包 rvcbench 2.2.1 自带套件）：
+# 零样本语音克隆鲁棒性基准。15 个基础任务（合计 12,724 条）覆盖输入（口音/性别/年龄、
+# 脏文本、诈骗文本）、生成（中/英/法、跨语种、长文本、长参考音）、扰动（环境噪声、
+# 多说话人干扰）三个维度；另有 7 个从 audioshift 合成音派生、在合成音上转码压缩的条件
+# （rvcbench_full_v1_compression）。suite.json 明确标为 preview，分数不是 leaderboard
+# 结果；不包含深伪检测器、EmTXT 和 AdvNoise/AntiProtect。
+#
+# 音频运行时从 HuggingFace `Nanboy/RVCBench`（revision 见 rvcbench 包内 suite.json 的
+# hf_revision）按需下载并缓存到 HF cache；每个任务的行由官方 pip 包
+# `rvcbench==2.2.1` 的 rvcbench/suites/full_v1/*.metadata.json.gz 选定
+# （主进程 `pip install --no-deps rvcbench==2.2.1`，或复用已建好的 envs/rvcbench）。
+# 离线运行可把同布局的本地数据集副本通过 dataset args 的 local_path 传入。
+
+rvcbench_full_v1:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1
+    name: Nanboy/RVCBench
+    suite_task: all
+    ref_col: text
+
+# RVC-Compression：与 full-v1 audioshift 使用同一份 2,000 条样本，但默认任务是
+# rvcbench_full_v1_compression——在合成音上做 7 种转码/窄带处理再打分，打分量是
+# audioshift 的 7 倍，所以单独成一条，按需跑。
+rvcbench_full_v1_compression:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_compression
+    name: Nanboy/RVCBench
+    suite_task: audioshift
+    ref_col: text
+
+# ── full-v1 单任务条目（15 个；CLI / 调试用，压缩条件见上）──────────────────
+
+# RVC-AudioShift/Demography；group_by: accent, gender, age_group
+rvcbench_full_v1_audioshift:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_audioshift
+    name: Nanboy/RVCBench
+    suite_task: audioshift
+    ref_col: text
+
+# RVC-TextShift/Standard prompts (reference for Hallucination)
+rvcbench_full_v1_textshift_standard:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_textshift_standard
+    name: Nanboy/RVCBench
+    suite_task: textshift-standard
+    ref_col: text
+
+# RVC-TextShift/Hallucination
+rvcbench_full_v1_textshift_hallucination:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_textshift_hallucination
+    name: Nanboy/RVCBench
+    suite_task: textshift-hallucination
+    ref_col: text
+
+# RVC-TextShift/Scam; RVC-Expression/Persuasion；group_by: spam_type
+rvcbench_full_v1_textshift_scam:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_textshift_scam
+    name: Nanboy/RVCBench
+    suite_task: textshift-scam
+    ref_col: text
+
+# RVC-Expression/Normal VCTK context (reference for Scam)
+rvcbench_full_v1_textshift_scam_standard:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_textshift_scam_standard
+    name: Nanboy/RVCBench
+    suite_task: textshift-scam-standard
+    ref_col: text
+
+# RVC-Multilingual/English-VC；group_by: gender
+rvcbench_full_v1_english_libritts:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_english_libritts
+    name: Nanboy/RVCBench
+    suite_task: english-libritts
+    ref_col: text
+
+# RVC-Multilingual/Chinese-VC
+rvcbench_full_v1_chinese:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_chinese
+    name: Nanboy/RVCBench
+    suite_task: chinese
+    ref_col: text
+
+# RVC-Multilingual/CrossLingual；group_by: direction
+rvcbench_full_v1_crosslingual:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_crosslingual
+    name: Nanboy/RVCBench
+    suite_task: crosslingual
+    ref_col: text
+
+# RVC-Multilingual/French (Appendix Table 38)
+rvcbench_full_v1_french:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_french
+    name: Nanboy/RVCBench
+    suite_task: french
+    ref_col: text
+
+# RVC-LongContext/LongText
+rvcbench_full_v1_longtext:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_longtext
+    name: Nanboy/RVCBench
+    suite_task: longtext
+    ref_col: text
+
+# RVC-LongContext/LongAudio；group_by: reference_duration_bin
+rvcbench_full_v1_longaudio:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_longaudio
+    name: Nanboy/RVCBench
+    suite_task: longaudio
+    ref_col: text
+
+# RVC-PassiveNoise/Background (clean references)
+rvcbench_full_v1_background_clean:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_background_clean
+    name: Nanboy/RVCBench
+    suite_task: background-clean
+    ref_col: text
+
+# RVC-PassiveNoise/Background；group_by: noise
+rvcbench_full_v1_background:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_background
+    name: Nanboy/RVCBench
+    suite_task: background
+    ref_col: text
+
+# RVC-PassiveNoise/MultiSpeaker (clean references)
+rvcbench_full_v1_multispeaker_clean:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_multispeaker_clean
+    name: Nanboy/RVCBench
+    suite_task: multispeaker-clean
+    ref_col: text
+
+# RVC-PassiveNoise/MultiSpeaker；group_by: snr, interferer
+rvcbench_full_v1_multispeaker:
+  class: audio_evals.dataset.rvcbench_full.RVCBenchFull
+  args:
+    default_task: rvcbench_full_v1_multispeaker
+    name: Nanboy/RVCBench
+    suite_task: multispeaker
+    ref_col: text

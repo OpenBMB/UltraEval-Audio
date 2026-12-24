@@ -35,6 +35,8 @@ UltraEval-Audio — The world's first open-source framework supporting both spee
 
 # Changelog🔥
 
+- [2026/12/23]
+  - Support **[RVCBench Full](docs/rvcbench.md)** zero-shot voice-cloning robustness evaluation (`rvcbench_full_v1`, `rvcbench_full_v1_compression`), covering the 15 full-v1 base tasks and 7 compression conditions; see **[replication results](replication/RVCBench.md)**.
 - [2026/12/08]
   - Support **[IndexTTS-2.5](replication/IndexTTS2.5.md)** evaluation (`indextts2.5`), covering zero-shot multilingual voice cloning in Chinese, English, Japanese, Spanish, and Arabic, with Seed-TTS-Eval and MiniMax-MLS-Test results.
 - [2026/11/26]
