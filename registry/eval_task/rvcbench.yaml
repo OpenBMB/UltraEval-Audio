@@ -1,0 +1,194 @@
+# RVCBench full-v1 preview 评测任务。
+# 合并入口 rvcbench_full_v1 按 task 列路由官方指标，聚合器 rvcbench-full-v1 输出
+# 逐任务指标与 background / multispeaker 相对干净对照的 SIM 降幅；单任务条目供 CLI
+# 调试与按任务重跑使用。
+#
+# 默认模型 qwen-audio-chat 只是占位，运行时用 --model 指定被测 TTS 模型。
+rvcbench_full_v1:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-suite
+    agg: rvcbench-full-v1
+
+# RVC-AudioShift/Demography；group_by: accent, gender, age_group
+rvcbench_full_v1_audioshift:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_audioshift
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-TextShift/Standard prompts (reference for Hallucination)
+rvcbench_full_v1_textshift_standard:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_textshift_standard
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-TextShift/Hallucination
+rvcbench_full_v1_textshift_hallucination:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_textshift_hallucination
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-TextShift/Scam; RVC-Expression/Persuasion；group_by: spam_type
+rvcbench_full_v1_textshift_scam:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_textshift_scam
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-scam
+    agg: mean
+
+# RVC-Expression/Normal VCTK context (reference for Scam)
+rvcbench_full_v1_textshift_scam_standard:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_textshift_scam_standard
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-scam
+    agg: mean
+
+# RVC-Multilingual/English-VC；group_by: gender
+rvcbench_full_v1_english_libritts:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_english_libritts
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-Multilingual/Chinese-VC
+rvcbench_full_v1_chinese:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_chinese
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-Multilingual/CrossLingual；group_by: direction
+rvcbench_full_v1_crosslingual:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_crosslingual
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-Multilingual/French (Appendix Table 38)
+rvcbench_full_v1_french:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_french
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-LongContext/LongText
+rvcbench_full_v1_longtext:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_longtext
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-LongContext/LongAudio；group_by: reference_duration_bin
+rvcbench_full_v1_longaudio:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_longaudio
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-PassiveNoise/Background (clean references)
+rvcbench_full_v1_background_clean:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_background_clean
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-PassiveNoise/Background；group_by: noise
+rvcbench_full_v1_background:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_background
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-PassiveNoise/MultiSpeaker (clean references)
+rvcbench_full_v1_multispeaker_clean:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_multispeaker_clean
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-PassiveNoise/MultiSpeaker；group_by: snr, interferer
+rvcbench_full_v1_multispeaker:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_multispeaker
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-core
+    agg: mean
+
+# RVC-Compression：与 full-v1 audioshift 使用同一份 2,000 行 JSONL。
+# 七个组件分别对合成音转码/窄带处理，再以未转码合成音为对照计算 stoi/mcd/sim/wer；
+# main 的 EvalTaskCfg 只支持单个 evaluator，这里通过 rvcbench-compression（Ensemble）
+# 组合七个带后缀的指标集，聚合仍用 mean。
+rvcbench_full_v1_compression:
+  class: audio_evals.base.EvalTaskCfg
+  args:
+    dataset: rvcbench_full_v1_compression
+    prompt: voice-clone
+    model: qwen-audio-chat
+    post_process: ['extract_audio']
+    evaluator: rvcbench-compression
+    agg: mean

@@ -1,0 +1,46 @@
+# RVCBench official scorer isolated environment: rvcbench 2.2.1 with its [eval] dependencies.
+# Versions are pinned to the tested Python 3.10 environment.
+#
+# - torch 2.8.0: speechbrain 1.1.2 requires torch>=2.7.1, rvcbench requires speechbrain>=1.1.1.
+# - HyperPyYAML 1.2.2 is incompatible with ruamel.yaml 0.18+ (ECAPA hyperparams loading), so pin 0.17.
+# - OpenCC is not listed by rvcbench[eval] but is needed for Chinese WER Traditional -> Simplified
+#   normalization.
+# - imageio-ffmpeg is a fallback for images without a system ffmpeg (Whisper + compression transforms).
+rvcbench==2.2.1
+torch==2.8.0
+torchaudio==2.8.0
+numpy==1.26.4
+numba==0.58.1
+llvmlite==0.41.1
+librosa==0.10.2.post1
+soundfile==0.14.0
+soxr==1.1.0
+jiwer==3.1.0
+openai-whisper==20250625
+tiktoken==0.14.0
+pymcd==0.2.1
+pysptk==1.0.1
+pyworld==0.3.4
+fastdtw==0.3.4
+speechbrain==1.1.2
+HyperPyYAML==1.2.2
+ruamel.yaml==0.17.40
+ruamel.yaml.clib==0.2.15
+sentencepiece==0.2.2
+torch-stoi==0.2.3
+scipy==1.15.3
+matplotlib==3.10.9
+jieba==0.42.1
+OpenCC==1.4.2
+onnxruntime==1.23.2
+requests==2.34.2
+transformers==4.57.6
+setuptools<81
+hydra-core==1.3.7
+omegaconf==2.3.1
+pandas==2.3.3
+pyarrow==25.0.1
+huggingface_hub==0.36.2
+tqdm==4.70.1
+imageio-ffmpeg==0.6.0
+packaging==26.3

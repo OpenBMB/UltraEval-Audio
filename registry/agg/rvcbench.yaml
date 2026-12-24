@@ -1,0 +1,6 @@
+# RVCBench full-v1 合并入口 rvcbench_full_v1 用的聚合器（说明见 audio_evals/agg/rvcbench.py）。
+# 单任务数据集 rvcbench_full_v1_<task> 仍用 mean；这个只给合并数据集 rvcbench_full_v1 用。
+# full-v1 不包含 AdvNoise/AntiProtect，因此只输出实际任务指标和两个被动噪声 SIM 降幅。
+rvcbench-full-v1:
+  class: audio_evals.agg.rvcbench.RVCBenchFullV1
+  args: {}

@@ -35,6 +35,8 @@ UltraEval-Audio——全球首个同时支持语音理解和语音生成评估�
 
 # 更新日志🔥
 
+- [2026/12/23]
+  - 支持 **[RVCBench Full](docs/rvcbench.md)** 零样本语音克隆鲁棒性评测（`rvcbench_full_v1`、`rvcbench_full_v1_compression`），覆盖 full-v1 的 15 个基础任务与 7 个压缩条件；复现结果见 **[replication/RVCBench.md](replication/RVCBench.md)**。
 - [2026/12/08]
   - 支持 **[IndexTTS-2.5](replication/IndexTTS2.5.md)** 评测（`indextts2.5`），覆盖中文、英文、日语、西班牙语和阿拉伯语零样本音色克隆，并提供 Seed-TTS-Eval 与 MiniMax-MLS-Test 复现结果。
 - [2026/11/26]
