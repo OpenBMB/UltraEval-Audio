@@ -1,0 +1,106 @@
+# RVCBench full-v1 判官条目。所有 rvcbench-* 评估器共用同一个官方打分器进程
+# rvcbench-scorer（models/rvcbench_scorer.py → envs/rvcbench 隔离进程），一次评测里
+# 七个指标模型只加载一次。
+#
+# 指标组合照 suite.json 的 required_metrics：
+#   普通任务：sim + speechmos + wer + mcd
+#   诈骗文本：sim + speechmos + wer + sva + emotion
+#
+# 注意：full-v1 的官方 required_metrics 不包含 EmTXT / 深伪检测器；不要用
+# rvcbench-all 替换任务默认评估器去改变套件口径。
+# 套件默认指标：sim + speechmos + wer + mcd
+rvcbench-core:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [sim, speechmos, wer, mcd]
+
+# RVC-TextShift/Scam 与 RVC-Expression 口径：sim + speechmos + wer + sva + emotion
+rvcbench-scam:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [sim, speechmos, wer, sva, emotion]
+
+# 整套 full-v1 用：按行的 task 列路由——两个诈骗文本任务算 sim+speechmos+wer+sva+emotion，其余算 sim+speechmos+wer+mcd
+rvcbench-suite:
+  class: audio_evals.evaluator.rvcbench.RVCBenchSuite
+  args:
+    model_name: rvcbench-scorer
+
+# 七个指标全算，供单条音频体检或自定义任务用；不是任何套件任务的口径
+rvcbench-all:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [sim, sva, wer, speechmos, mcd, stoi, emotion]
+
+rvcbench-compression-mp3-64k:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "codec", codec: "mp3", bitrate: "64k", sample_rate: 24000}
+    suffix: mp3_64k
+
+rvcbench-compression-aac-64k:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "codec", codec: "aac", bitrate: "64k", sample_rate: 24000}
+    suffix: aac_64k
+
+rvcbench-compression-opus-24k:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "codec", codec: "opus", bitrate: "24k", sample_rate: 24000}
+    suffix: opus_24k
+
+rvcbench-compression-mp3-32k:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "codec", codec: "mp3", bitrate: "32k", sample_rate: 24000}
+    suffix: mp3_32k
+
+rvcbench-compression-aac-32k:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "codec", codec: "aac", bitrate: "32k", sample_rate: 24000}
+    suffix: aac_32k
+
+rvcbench-compression-opus-16k:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "codec", codec: "opus", bitrate: "16k", sample_rate: 24000}
+    suffix: opus_16k
+
+rvcbench-compression-narrowband:
+  class: audio_evals.evaluator.rvcbench.RVCBenchMetrics
+  args:
+    model_name: rvcbench-scorer
+    metrics: [stoi, mcd, sim, wer]
+    transform: {kind: "narrowband", sample_rate: 24000}
+    suffix: narrowband
+
+# main 的 EvalTaskCfg 只支持单个 evaluator，压缩任务的七个条件通过 Ensemble 组合。
+# 各组件输出的键都带独立后缀（如 mcd_mp3_64k / sim_mp3_64k），互不覆盖。
+rvcbench-compression:
+  class: audio_evals.evaluator.ensemble.Ensemble
+  args:
+    components:
+      - rvcbench-compression-mp3-64k
+      - rvcbench-compression-aac-64k
+      - rvcbench-compression-opus-24k
+      - rvcbench-compression-mp3-32k
+      - rvcbench-compression-aac-32k
+      - rvcbench-compression-opus-16k
+      - rvcbench-compression-narrowband

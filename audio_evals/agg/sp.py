@@ -1,5 +1,6 @@
 from typing import Dict, List
 from audio_evals.agg.base import AggPolicy
+from audio_evals.agg.scale import scaled_name_and_factor
 from audio_evals.lib.wer import compute_wer
 import numpy as np
 
@@ -35,12 +36,7 @@ class WeightedAverage(AggPolicy):
         for item in self.need_score_col:
             valid_l = [c[item] for c in score_detail if c.get(item) is not None]
             weight_l = [c[self.weight_col] for c in score_detail]
-            if "%" in item:
-                res[item] = float(
-                    sum(np.array(valid_l) * np.array(weight_l)) / sum(weight_l)
-                )
-            else:
-                res[f"{item}(%)"] = float(
-                    sum(np.array(valid_l) * np.array(weight_l)) / sum(weight_l) * 100
-                )
+            name, factor = scaled_name_and_factor(item)
+            weighted = sum(np.array(valid_l) * np.array(weight_l))
+            res[name] = float(weighted / sum(weight_l) * factor)
         return res
