@@ -364,7 +364,17 @@ def test_rvcbench_full_dataset_snapshot_download(monkeypatch, tmp_path: Path):
     ]
 
 
-@pytest.mark.parametrize("limit, task_sizes", [(0, [2, 2, 2]), (7, [2, 2, 2])])
+@pytest.mark.parametrize(
+    "limit, task_sizes",
+    [
+        (0, [2, 2, 2]),
+        (7, [2, 2, 2]),
+        (1, [1]),
+        (2, [2]),
+        (3, [2, 1]),
+        (4, [2, 2]),
+    ],
+)
 def test_merged_dataset_loads_task_prefixes(monkeypatch, tmp_path, limit, task_sizes):
     import audio_evals.dataset.rvcbench_full as dataset_module
 

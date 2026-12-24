@@ -449,10 +449,10 @@ class RVCBenchFull(BaseDataset):
         remaining = int(limit) if limit and limit > 0 else 0
         hash_cache: Dict[str, str] = {}
         for task in self._selected_tasks():
-            if remaining and remaining <= 0:
-                break
             loaded = self._load_task(task, remaining, hash_cache)
             rows.extend(loaded)
             if remaining:
                 remaining -= len(loaded)
+                if remaining == 0:
+                    break
         return rows
