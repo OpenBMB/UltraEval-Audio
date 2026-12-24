@@ -17,6 +17,8 @@ from audio_evals.evaluator.mcq import MCQ
         ("D is correct", "D", 1),
         ("B is correct", "B", 0),
         ("The answer is D.", "D", 1),
+        ("The answer is D", "D", 1),
+        ("The answer is (D).", "D", 1),
         ("Based on the audio, the answer is D.", "D", 1),
         ("According to the clip it is D.", "D", 1),
         ("Correct: D.", "D", 1),
@@ -30,6 +32,16 @@ def test_choices_eval_ignores_letters_inside_leading_words(
     assert result["model_predict"] == expected_predict
     assert result["match"] == expected_match
     assert result["is_format_error"] == 0
+
+
+@pytest.mark.parametrize("response", ["The clip says CAT", "It spells BAD.", "The sound is BIRD."])
+@pytest.mark.parametrize("ignore_parse_error", [True, False])
+def test_choices_eval_ignores_letters_inside_trailing_words(response, ignore_parse_error):
+    evaluator = ChoicesEval(["cat", "dog", "bird", "fish"], constant=True, ignore_parse_error=ignore_parse_error)
+    result = evaluator(response, "fish")
+    assert result["model_predict"] is None
+    assert result["is_format_error"] == 1
+    assert result["match"] == (0 if ignore_parse_error else None)
 
 
 @pytest.mark.parametrize(
