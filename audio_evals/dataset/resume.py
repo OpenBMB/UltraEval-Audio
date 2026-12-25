@@ -40,6 +40,9 @@ class ResumeDataset(Dataset):
                 if self.save_type is not None and doc["type"] not in self.save_type:
                     continue
                 idx = int(doc["id"])
+                if limit and limit > 0 and idx >= limit:
+                    # Checkpoints can cover more rows and arrive out of order.
+                    continue
                 if "eval_info" not in data[idx]:
                     data[idx]["eval_info"] = {}
                 data[idx]["eval_info"].update({doc["type"]: doc["data"]})
