@@ -43,6 +43,10 @@ def test_choices_eval_ignores_letters_inside_leading_words(
         ("D.", "D", "D", 1),
         ("(b)", "B", "B", 1),
         ("The answer would be A.", "A", "A", 1),
+        ("I think the second idea is the best answer, so D.", "D", "D", 1),
+        ("The music is the best answer here: D.", "D", "D", 1),
+        ("D is the best answer.", "D", "D", 1),
+        ("Option B is the best answer.", "B", "B", 1),
     ],
 )
 def test_mcq_extract_answer_respects_word_boundary(
