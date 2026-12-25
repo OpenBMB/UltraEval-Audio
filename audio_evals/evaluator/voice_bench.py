@@ -24,7 +24,8 @@ Please only output a single "Yes" or "No". Do not output anything else.
 
 
 def majority_vote(scores):
-    scores = [item.lower() for item in scores]
+    # Keep letters only, so that "Yes", "yes." and "**Yes**" are the same vote.
+    scores = [re.sub(r"[^a-z]", "", item.lower()) for item in scores]
     final_answer = max(set(scores), key=scores.count)
 
     # Convert the final answer to True for 'Yes' and False for 'No'
@@ -157,9 +158,12 @@ class VoiceBenchQaOpenEvaluator(Evaluator):
         for item in res:
             try:
                 score = float(item)
-            except Exception as e:
-                score = extract_rating(score)
-            scores.append(score)
+            except ValueError:
+                score = extract_rating(item)
+            if score is not None:
+                scores.append(score)
+        if not scores:
+            raise ValueError(f"no rating found in the judge replies: {res}")
 
         return {
             "gpt_score": sum(scores) / len(scores),
