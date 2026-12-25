@@ -364,6 +364,45 @@ def test_rvcbench_full_dataset_snapshot_download(monkeypatch, tmp_path: Path):
     ]
 
 
+@pytest.mark.parametrize(
+    "limit, task_sizes",
+    [
+        (0, [2, 2, 2]),
+        (7, [2, 2, 2]),
+        (1, [1]),
+        (2, [2]),
+        (3, [2, 1]),
+        (4, [2, 2]),
+    ],
+)
+def test_merged_dataset_loads_task_prefixes(monkeypatch, tmp_path, limit, task_sizes):
+    import audio_evals.dataset.rvcbench_full as dataset_module
+
+    suite_dir, mirror = _make_synthetic_suite(tmp_path)
+    suite_file = suite_dir / "suite.json"
+    suite = json.loads(suite_file.read_text(encoding="utf-8"))
+    names = ["first", "second", "third"]
+    # Share a verified two-row manifest; the task names distinguish the rows.
+    suite["tasks"] = [dict(suite["tasks"][0], task=name) for name in names]
+    suite_file.write_text(json.dumps(suite), encoding="utf-8")
+    requests = []
+
+    def snapshot(**kwargs):
+        requests.append(kwargs["allow_patterns"])
+        return str(mirror)
+
+    monkeypatch.setattr(dataset_module, "snapshot_download", snapshot)
+    dataset = dataset_module.RVCBenchFull("rvcbench_full_v1", suite_dir=str(suite_dir))
+    rows = dataset.load(limit=limit)
+    pairs = ["LibriTTS-1-000001", "LibriTTS-1-000002"]
+    assert [(row["task"], row["pair_id"]) for row in rows] == [
+        (name, pair)
+        for name, count in zip(names, task_sizes)
+        for pair in pairs[:count]
+    ]
+    assert [len(patterns) for patterns in requests] == [2 * n for n in task_sizes]
+
+
 def test_rvcbench_full_dataset_local_path_and_selection_check(
     monkeypatch, tmp_path: Path
 ):
