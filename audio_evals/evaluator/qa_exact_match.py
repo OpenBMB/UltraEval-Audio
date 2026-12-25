@@ -89,6 +89,8 @@ def has_answer(answers, text, tokenizer) -> bool:
     for answer in answers:
         answer = _normalize(answer)
         answer = tokenizer.tokenize(answer, uncased=True)
+        if not answer:
+            continue
         for i in range(0, len(text) - len(answer) + 1):
             if answer == text[i: i + len(answer)]:
                 return True
