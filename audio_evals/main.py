@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 import os
 from datetime import datetime
@@ -186,8 +187,8 @@ def main():
         recorder=Recorder(args.save),
     )
     res = t.run(args.limit, args.rand, args.workers, args.two_phase)
-    with open(overall_save, "w") as f:
-        f.write(str(res[0]))
+    with open(overall_save, "w", encoding="utf-8") as f:
+        json.dump(res[0], f, ensure_ascii=False, indent=2)
     with open(args.save, "r") as f:
         print(f.read())
     print(res[0])
