@@ -52,34 +52,29 @@ def load_audio_hf_dataset(name, subset=None, split="", local_path="", col_aliase
             logger.error(f"load args is {load_args}load dataset error: {e}")
             raise e
 
-    for k, v in col_aliases.items():
-        if v in ds.column_names:
-            raise ValueError(f"col_aliases conflict with existing column name: {v}")
-        ds = ds.rename_column(k, v)
+    def conv2ds(ds, split_name):
+        for k, v in col_aliases.items():
+            if v in ds.column_names:
+                raise ValueError(f"col_aliases conflict with existing column name: {v}")
+            ds = ds.rename_column(k, v)
 
-    def conv2ds(ds):
         save_path = f"raw/{name}/"
         if subset:
             save_path += f"{subset}/"
-        if split:
-            save_path += f"{split}/"
+        if split_name:
+            save_path += f"{split_name}/"
 
         os.makedirs(save_path, exist_ok=True)
         return list(save_audio_to_local(ds, save_path))
 
     if isinstance(ds, DatasetDict):
+        if split:
+            return conv2ds(ds[split], split)
         result = []
-        for k in ds:
-            reload_ds = {
-                "name": name,
-                "subset": subset,
-                "split": k,
-                "local_path": local_path,
-                "col_aliases": col_aliases,
-            }
-            result.extend(load_audio_hf_dataset(**reload_ds))
+        for split_name, part in ds.items():
+            result.extend(conv2ds(part, split_name))
         return result
-    return conv2ds(ds)
+    return conv2ds(ds, split)
 
 
 class Huggingface(BaseDataset):
