@@ -22,3 +22,12 @@ def test_keep_last_received_response_if_later_retries_raise(tmp_path, monkeypatc
     assert calls == 5
     assert result["raw_output"] == "invalid"
     assert result["gemini_score"] is None
+
+
+def test_repeated_judge_errors_are_recorded_as_null(tmp_path, monkeypatch):
+    result, calls = score(tmp_path, monkeypatch, [TimeoutError()] * 5)
+
+    assert calls == 5
+    assert result["instruction_type"] == "DSD"
+    assert result["gemini_score"] is None
+    assert result["raw_output"] is None
