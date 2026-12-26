@@ -32,6 +32,11 @@ def save_audio_to_local(ds: Dataset, save_path: str):
         return example
 
     ds = ds.map(save_audio, with_indices=True, load_from_cache_file=True)
+    # Arrow caches the path column, not the WAV files in the current workdir.
+    if "audio" in ds.column_names and "WavPath" in ds.column_names:
+        for index, path in enumerate(ds["WavPath"]):
+            if not os.path.exists(path):
+                save_audio(ds[index], index)
     return ds
 
 
