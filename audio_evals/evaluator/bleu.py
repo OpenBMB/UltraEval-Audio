@@ -12,5 +12,9 @@ class BLEU(Evaluator):
             self.lang = "ja-mecab"
 
     def _eval(self, pred: str, label: str, **kwargs):
-        res = sacrebleu.corpus_bleu([pred], [[label]], tokenize=self.lang)
-        return {"bleu": res.score}
+        # A single translation may not contain any four-grams.
+        res = sacrebleu.corpus_bleu(
+            [pred], [[label]], tokenize=self.lang, use_effective_order=True
+        )
+        # SacreBLEU 1.5.1 smooths even a pair with no matching unigrams.
+        return {"bleu": res.score if res.counts[0] else 0.0}
