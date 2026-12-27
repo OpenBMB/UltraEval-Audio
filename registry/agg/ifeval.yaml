@@ -1,0 +1,3 @@
+ifeval:
+  class: audio_evals.agg.ifeval.IFEvalAgg
+  args: {}

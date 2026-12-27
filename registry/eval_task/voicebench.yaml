@@ -24,7 +24,7 @@ voice_bench_ifeval:
     prompt: direct-aqa
     model: qwen-audio-chat
     evaluator: ifeval
-    agg: mean
+    agg: ifeval
 
 voice_bench_bbh:
   class: audio_evals.base.EvalTaskCfg
