@@ -1,0 +1,9 @@
+whisper-large-v3-megakernel:
+  class: audio_evals.models.asr.megakernel.MegakernelASR
+  args:
+    backend: whisper
+
+voxtral-mini-4b-realtime-2602-megakernel:
+  class: audio_evals.models.asr.megakernel.MegakernelASR
+  args:
+    backend: voxtral
