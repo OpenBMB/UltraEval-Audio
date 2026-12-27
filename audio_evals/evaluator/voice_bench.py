@@ -160,7 +160,8 @@ class VoiceBenchQaOpenEvaluator(Evaluator):
                 score = float(item)
             except ValueError:
                 score = extract_rating(item)
-            if score is not None:
+            # Use the same 1–5 scale for plain and bracketed judge replies.
+            if score is not None and 1 <= score <= 5:
                 scores.append(score)
         if not scores:
             raise ValueError(f"no rating found in the judge replies: {res}")
