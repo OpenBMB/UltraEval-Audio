@@ -5,6 +5,21 @@ from audio_evals.evaluator.mcq import MCQ
 
 
 @pytest.mark.parametrize(
+    "response, expected",
+    [
+        ("(a) was mentioned, but the answer is D.", "D"),
+        ("<1>答案是选项B", "B"),
+        ("the answer is unclear", None),
+    ],
+)
+def test_mcq_pattern_priority_across_calls(response, expected):
+    evaluator = MCQ()
+    assert evaluator._extract_answer(response) == expected
+    assert evaluator._extract_answer("C") == "C"
+    assert evaluator._extract_answer(response) == expected
+
+
+@pytest.mark.parametrize(
     "pred, expected_predict, expected_match",
     [
         ("D", "D", 1),
