@@ -263,6 +263,8 @@ Construct your own dataset: [docs/how add a dataset.md](docs%2Fhow%20add%20a%20d
 
 `model_name` specifies the model to evaluate. Supported models can be viewed via `python cli/list_availabel.py`
 
+For short English files on supported Blackwell GPUs, see [Whisper large-v3 and Voxtral Mini 4B Realtime with prebuilt CUDA workers](docs/megakernel-asr.md).
+
 Evaluate your own model [docs/how eval your model.md](docs%2Fhow%20eval%20your%20model.md)
 
 # Contact Us
