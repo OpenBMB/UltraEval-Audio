@@ -71,11 +71,11 @@ class Registry:
         logger.debug(f"Looking for {name}")
 
         spec = d[name]
-        if kwargs:  # specified parameters take precedence over default one
-            spec["args"].update(kwargs)
+        # Registry entries are cached. Overrides apply to this lookup only.
+        args = {**spec["args"], **kwargs}
 
         try:
-            return make_object(spec["cls"], **spec["args"])
+            return make_object(spec["cls"], **args)
         except TypeError as e:
             raise TypeError(f"Error while processing {object} '{name}': {e}")
 
