@@ -31,7 +31,7 @@ class Recorder:
             try:
                 # On Windows, append-mode handles can race when workers open
                 # the same file. Serialize the open, write and close together.
-                with self._write_lock, open(self.name, "a+") as f:
+                with self._write_lock, open(self.name, "a+", encoding="utf-8") as f:
                     f.write(payload)
                 return
             except OSError as error:

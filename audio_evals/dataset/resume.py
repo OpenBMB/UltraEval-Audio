@@ -1,4 +1,5 @@
 import json
+import locale
 import os
 import shutil
 from typing import List, Dict, Union
@@ -32,9 +33,14 @@ class ResumeDataset(Dataset):
 
     def load(self, limit=0) -> List[Dict[str, any]]:
         data = self.raw_dataset.load(limit)
-        with open(self.resume_file, "r") as f:
+        with open(self.resume_file, "rb") as f:
             for line in tqdm(f):
-                doc = json.loads(line)
+                try:
+                    text = line.decode("utf-8")
+                except UnicodeDecodeError:
+                    # Older versions wrote checkpoints using the machine's locale.
+                    text = line.decode(locale.getpreferredencoding(False))
+                doc = json.loads(text)
                 if doc["type"] == "error":
                     continue
                 if self.save_type is not None and doc["type"] not in self.save_type:

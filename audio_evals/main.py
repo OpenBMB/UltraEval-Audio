@@ -188,7 +188,7 @@ def main():
     res = t.run(args.limit, args.rand, args.workers, args.two_phase)
     with open(overall_save, "w") as f:
         f.write(str(res[0]))
-    with open(args.save, "r") as f:
+    with open(args.save, "r", encoding="utf-8") as f:
         print(f.read())
     print(res[0])
     print(f"Results saved to {args.save}")
