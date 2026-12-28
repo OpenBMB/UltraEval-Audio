@@ -27,16 +27,22 @@ class WeightedAverage(AggPolicy):
 
     def _agg(self, score_detail: List[Dict[str, any]]) -> Dict[str, float]:
         res = {}
-        if not self.need_score_col:
-            for k, v in score_detail[0].items():
-                if isinstance(v, (int, float)) and k != self.weight_col:
-                    self.need_score_col.append(k)
-                else:
-                    print(f"ignore {k} as it is not a number, but {v}")
-        for item in self.need_score_col:
-            valid_l = [c[item] for c in score_detail if c.get(item) is not None]
-            weight_l = [c[self.weight_col] for c in score_detail]
+        columns = self.need_score_col or dict.fromkeys(
+            key
+            for row in score_detail
+            for key, value in row.items()
+            if key != self.weight_col and isinstance(value, (int, float))
+        )
+        for item in columns:
+            # A missing score must also remove its weight from this metric.
+            pairs = [
+                (row[item], row[self.weight_col])
+                for row in score_detail
+                if row.get(item) is not None
+            ]
+            if not pairs:
+                continue
+            values, weights = zip(*pairs)
             name, factor = scaled_name_and_factor(item)
-            weighted = sum(np.array(valid_l) * np.array(weight_l))
-            res[name] = float(weighted / sum(weight_l) * factor)
+            res[name] = float(np.average(values, weights=weights) * factor)
         return res
