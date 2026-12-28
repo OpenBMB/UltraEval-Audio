@@ -16,7 +16,7 @@ def string_match(answer, prediction, choices):
     prediction_tokens = tokenize(prediction)
     answer_tokens = tokenize(answer)
 
-    if not prediction_tokens:
+    if not prediction_tokens or not answer_tokens:
         return False
 
     # Tokenize incorrect choices and exclude tokens present in the answer
