@@ -1,6 +1,7 @@
 import re
+from functools import lru_cache
+
 from audio_evals.evaluator.base import Evaluator
-import random
 from typing import Dict
 
 
@@ -8,15 +9,10 @@ class MCQ(Evaluator):
     def __init__(self, ignore_case: bool = True):
         self.ignore_case = ignore_case
 
-    def _extract_answer(self, response: str) -> str:
-        response = response.lower() if self.ignore_case else response
-        if (
-            response.startswith("<1>")
-            or response.startswith("<2>")
-            or response.startswith("<3>")
-        ):
-            response = response[3:].strip()
-
+    @staticmethod
+    @lru_cache(maxsize=1)
+    def _answer_patterns():
+        """Compile the fixed templates once, keeping template and choice priority."""
         # 定义答案模板
         templates = [
             "答案是[CHOICE]",
@@ -186,14 +182,28 @@ class MCQ(Evaluator):
             '"[CHOICE]"',
         ]
 
+        patterns = []
         for template in templates:
             for choice in ["a", "b", "c", "d"]:
                 filled = template.replace("[CHOICE]", choice)
                 pattern = re.escape(filled) + (
                     r"(?![A-Za-z0-9])" if filled[-1].isalnum() else ""
                 )
-                if re.search(pattern, response):
-                    return choice.upper()
+                patterns.append((re.compile(pattern), choice.upper()))
+        return tuple(patterns)
+
+    def _extract_answer(self, response: str) -> str:
+        response = response.lower() if self.ignore_case else response
+        if (
+            response.startswith("<1>")
+            or response.startswith("<2>")
+            or response.startswith("<3>")
+        ):
+            response = response[3:].strip()
+
+        for pattern, choice in self._answer_patterns():
+            if pattern.search(response):
+                return choice
 
         for choice in ["a", "b", "c", "d"]:
             if response == choice:
