@@ -241,7 +241,8 @@ class EvalTask:
             if inference_results[i] is not None
         ]
 
-        with ThreadPoolExecutor(max_workers=max_workers if eval_workers is None else eval_workers) as executor:
+        judge_workers = max_workers if eval_workers is None else eval_workers
+        with ThreadPoolExecutor(max_workers=judge_workers) as executor:
             future_to_index = [
                 executor.submit(self._evaluate_only, i, output, doc)
                 for i, output, doc in eval_tasks

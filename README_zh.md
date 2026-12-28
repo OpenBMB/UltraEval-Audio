@@ -253,6 +253,8 @@ python audio_evals/main.py --dataset seed_tts_eval_zh --model seed-audio-1.0 --p
 python audio_evals/main.py --dataset <dataset_name> --model <model_name>
 ```
 
+使用 `--two_phase --workers 4 --eval_workers 1` 时，先由四个 worker 并行推理，再由一个 worker 逐条评测。不指定 `--eval_workers` 时，两阶段均沿用 `--workers`。
+
 ## 数据集选择
 
 `<dataset_name>` 指定要评测的数据集，支持的数据集可以通过 `python cli/list_availabel.py`查看

@@ -253,6 +253,8 @@ Evaluation command:
 python audio_evals/main.py --dataset <dataset_name> --model <model_name>
 ```
 
+With `--two_phase --workers 4 --eval_workers 1`, four workers run inference, then one evaluator processes their outputs. Omit `--eval_workers` to reuse `--workers` in both phases.
+
 ## Dataset Selection
 
 `<dataset_name>` specifies the dataset to evaluate. Supported datasets can be viewed via `python cli/list_availabel.py`
