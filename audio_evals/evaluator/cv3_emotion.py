@@ -4,6 +4,20 @@ from typing import Dict
 from audio_evals.evaluator.base import Evaluator
 
 
+# Labels of emotion2vec_plus_large
+EMOTIONS = (
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "other",
+    "sad",
+    "surprised",
+    "unk",
+)
+
+
 class CV3EmotionEval(Evaluator):
     """
     Emotion evaluation for CV3-Eval benchmark.
@@ -11,8 +25,8 @@ class CV3EmotionEval(Evaluator):
     This evaluator uses emotion2vec_plus_large to recognize emotions from
     generated speech and compares with the reference emotion label.
 
-    The reference emotion is expected to be provided in the kwargs (e.g., from the
-    utterance ID format: {emotion}_{level}_... in CV3-Eval dataset).
+    The reference emotion is the first part of the label, which is the utterance ID
+    of the CV3-Eval dataset: {emotion}_{level}_...
 
     Args:
         model_name: Name of the emotion recognition model.
@@ -27,16 +41,22 @@ class CV3EmotionEval(Evaluator):
 
         self.model = registry.get_model(model_name)
 
+    @staticmethod
+    def _reference_emotion(label) -> str:
+        """Read the emotion from an utterance ID such as ``happy_high_uttid_1``."""
+        emotion = str(label).strip().lower().split("_")[0]
+        if emotion not in EMOTIONS:
+            raise ValueError(f"no known emotion at the start of label {label!r}")
+        return emotion
+
     def _eval(self, pred, label, **kwargs) -> Dict[str, any]:
         """
         Evaluate emotion accuracy.
 
         Args:
             pred: Path to the generated audio file
-            label: Reference label (may contain emotion info or use ref_emotion from kwargs)
-            **kwargs: Additional arguments, may contain:
-                - ref_emotion: Reference emotion label
-                - utterance_id: Utterance ID in format {emotion}_{level}_...
+            label: Utterance ID in format {emotion}_{level}_...
+            **kwargs: Additional arguments (unused)
 
         Returns:
             Dict containing:
@@ -48,22 +68,7 @@ class CV3EmotionEval(Evaluator):
         pred = str(pred)
         assert os.path.exists(pred), f"Prediction file {pred} does not exist"
 
-        # Get reference emotion from kwargs
-        labels = [
-            "angry",
-            "disgusted",
-            "fearful",
-            "happy",
-            "neutral",
-            "other",
-            "sad",
-            "surprised",
-            "unk",
-        ]
-        for label in labels:
-            if label in label:
-                ref_emotion = label
-                break
+        ref_emotion = self._reference_emotion(label)
 
         # Run emotion recognition on generated audio
         emotion_pred, emotion_score = self.model.inference({"audio": pred})
