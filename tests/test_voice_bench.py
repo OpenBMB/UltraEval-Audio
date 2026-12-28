@@ -45,6 +45,16 @@ def test_open_rating(judge, replies, expected):
     assert judge(VoiceBenchQaOpenEvaluator, replies) == expected
 
 
+@pytest.mark.parametrize("invalid", ["nan", "inf", "-inf", "0", "6", "[[42]]", "Rating: [[0]]"])
+def test_open_rating_ignores_values_outside_judge_scale(judge, invalid):
+    assert judge(VoiceBenchQaOpenEvaluator, ["3", invalid, "[[5]]"]) == 4
+
+
+def test_open_rating_fails_without_an_in_range_rating(judge):
+    with pytest.raises(ValueError, match="no rating found"):
+        judge(VoiceBenchQaOpenEvaluator, ["-1", "nan", "[[6]]"])
+
+
 def test_open_rating_fails_without_any_rating(judge):
     with pytest.raises(ValueError, match="no rating found"):
         judge(VoiceBenchQaOpenEvaluator, ["I cannot rate this."] * 3)
