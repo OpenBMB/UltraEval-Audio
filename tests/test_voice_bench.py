@@ -25,6 +25,8 @@ def judge(monkeypatch):
             ),
         )
         result = evaluator_cls("judge")("answer", "reference", question="question")
+        if evaluator_cls is VoiceBenchQaOpenEvaluator:
+            return result["gpt_rating"]
         return result["gpt_score"]
 
     return score

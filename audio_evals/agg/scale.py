@@ -35,6 +35,9 @@ ABSOLUTE_SCALE_KEYS = (
     # 压缩任务写成 speechmos_<后缀> / mcd_<后缀>，靠下面的前缀匹配一并命中。
     "speechmos",
     "mcd",
+    # LLM judge ratings: VoiceBenchQaOpenEvaluator (1~5) and ChatbotEvaluator (1~10).
+    "gpt_rating",
+    "geval",
 )
 
 
