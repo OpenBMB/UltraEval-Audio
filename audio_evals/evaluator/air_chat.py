@@ -32,10 +32,12 @@ class AIRChatEvaluator(Evaluator):
             pred=pred,
         )
         res = model.inference(p)
-        ref_score, pred_score = res.split(" ")[0], res.split(" ")[1]
+        ref_score, pred_score = map(float, res.split())
+        if not (1 <= ref_score <= 10 and 1 <= pred_score <= 10):
+            raise ValueError("AIR-Bench scores must be between 1 and 10")
         return {
-            "pred_score": float(pred_score),
-            "ref_score": float(ref_score),
+            "pred_score": pred_score,
+            "ref_score": ref_score,
             "pred": pred,
             "ref": label,
         }
