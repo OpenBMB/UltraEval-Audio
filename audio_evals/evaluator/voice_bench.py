@@ -166,7 +166,7 @@ class VoiceBenchQaOpenEvaluator(Evaluator):
             raise ValueError(f"no rating found in the judge replies: {res}")
 
         return {
-            "gpt_score": sum(scores) / len(scores),
+            "gpt_rating": sum(scores) / len(scores),
             "pred": pred,
             "ref": label,
         }
