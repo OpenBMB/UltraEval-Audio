@@ -21,7 +21,7 @@ class InstructTTSEvalAgg(AggPolicy):
     APS(%)   : pass-rate for Acoustic-Parameter Specification
     DSD(%)   : pass-rate for Descriptive-Style Directive
     RP(%)    : pass-rate for Role-Play
-    AVG(%)   : macro average of the three pass-rates
+    AVG(%)   : macro average over instruction types with valid scores
     """
 
     def _agg(self, score_detail: List[Dict[str, any]]) -> Dict[str, any]:
@@ -53,13 +53,13 @@ class InstructTTSEvalAgg(AggPolicy):
 
             if scores:
                 rate = sum(scores) / len(scores) * 100
+                valid_rates.append(rate)
             else:
                 rate = 0.0
 
             result[f"{inst_type}(%)"] = round(rate, 2)
             result[f"{inst_type}_valid"] = len(scores)
             result[f"{inst_type}_null"] = nulls
-            valid_rates.append(rate)
 
         if valid_rates:
             result["AVG(%)"] = round(sum(valid_rates) / len(valid_rates), 2)
