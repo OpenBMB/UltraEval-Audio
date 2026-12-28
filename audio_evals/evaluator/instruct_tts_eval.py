@@ -105,6 +105,7 @@ class InstructTTSEvalGemini(Evaluator):
             }
         ]
 
+        response = None
         for retry in range(5):
             try:
                 response = self.model.inference(
