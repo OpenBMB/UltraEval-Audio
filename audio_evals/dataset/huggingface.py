@@ -40,7 +40,7 @@ def save_audio_to_local(ds: Dataset, save_path: str):
     return ds
 
 
-def load_audio_hf_dataset(name, subset=None, split="", local_path="", col_aliases=None):
+def load_audio_hf_dataset(name, subset=None, split="", local_path="", col_aliases=None, limit=0):
     if col_aliases is None:
         col_aliases = {}
     if local_path:
@@ -57,7 +57,9 @@ def load_audio_hf_dataset(name, subset=None, split="", local_path="", col_aliase
             logger.error(f"load args is {load_args}load dataset error: {e}")
             raise e
 
-    def conv2ds(ds, split_name):
+    def conv2ds(ds, split_name, budget):
+        if 0 < budget < len(ds):
+            ds = ds.select(range(budget))
         for k, v in col_aliases.items():
             if v in ds.column_names:
                 raise ValueError(f"col_aliases conflict with existing column name: {v}")
@@ -74,12 +76,14 @@ def load_audio_hf_dataset(name, subset=None, split="", local_path="", col_aliase
 
     if isinstance(ds, DatasetDict):
         if split:
-            return conv2ds(ds[split], split)
+            return conv2ds(ds[split], split, limit)
         result = []
         for split_name, part in ds.items():
-            result.extend(conv2ds(part, split_name))
+            if limit > 0 and len(result) >= limit:
+                break
+            result.extend(conv2ds(part, split_name, limit - len(result) if limit > 0 else 0))
         return result
-    return conv2ds(ds, split)
+    return conv2ds(ds, split, limit)
 
 
 class Huggingface(BaseDataset):
@@ -103,7 +107,6 @@ class Huggingface(BaseDataset):
         logger.info(
             "start load data, it will take a while for download dataset when first load dataset"
         )
-        res = load_audio_hf_dataset(
-            self.name, self.subset, self.split, self.local_path, self.col_aliases
+        return load_audio_hf_dataset(
+            self.name, self.subset, self.split, self.local_path, self.col_aliases, limit=limit
         )
-        return res[:limit] if limit > 0 else res
