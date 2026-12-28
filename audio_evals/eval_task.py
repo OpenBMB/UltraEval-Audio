@@ -182,12 +182,13 @@ class EvalTask:
             print(f"Warning: Failed to release GPU memory: {e}")
 
     def run_two_phase(
-        self, limit=None, rand_size=None, max_workers=1
+        self, limit=None, rand_size=None, max_workers=1, eval_workers=None
     ) -> Tuple[ScoreUnit, List[ScoreUnit], List[str]]:
         """
-        两阶段执行：先并发推理，后串行评测
+        两阶段执行：先并发推理，后按指定并发数评测
         :param limit: 限制数据条数
         :param rand_size: 随机采样数量
+        :param eval_workers: 评测并发数，默认与推理相同；不支持并发的评测器设为 1
         :param max_workers: 推理阶段的并发数
         :return: 聚合结果, 各条评分, 各条输出
         """
@@ -223,7 +224,7 @@ class EvalTask:
         print("Releasing model GPU memory...")
         self._release_predictor()
 
-        # 第二阶段：串行评测
+        # 第二阶段：按评测器支持的并发数评测
         print("Phase 2: Running evaluation...")
         res = [None] * len(quiz)
         answers = [None] * len(quiz)
@@ -240,7 +241,7 @@ class EvalTask:
             if inference_results[i] is not None
         ]
 
-        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        with ThreadPoolExecutor(max_workers=max_workers if eval_workers is None else eval_workers) as executor:
             future_to_index = [
                 executor.submit(self._evaluate_only, i, output, doc)
                 for i, output, doc in eval_tasks
@@ -269,7 +270,7 @@ class EvalTask:
 
     @lru_cache(maxsize=None)
     def run(
-        self, limit=None, rand_size=None, max_workers=1, two_phase=False
+        self, limit=None, rand_size=None, max_workers=1, two_phase=False, eval_workers=None
     ) -> Tuple[ScoreUnit, List[ScoreUnit], List[str]]:
         """
         eval
@@ -280,7 +281,7 @@ class EvalTask:
         :return: 聚合结果, 各条评分, 各条输出
         """
         if two_phase:
-            return self.run_two_phase(limit, rand_size, max_workers)
+            return self.run_two_phase(limit, rand_size, max_workers, eval_workers)
 
         quiz = self.dataset.load(limit)
         if limit:
