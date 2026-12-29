@@ -60,11 +60,18 @@ def get_args():
     parser.add_argument(
         "--two_phase",
         action="store_true",
-        help="Run in two-phase mode: first parallel inference, then sequential evaluation. "
-        "Useful when evaluator cannot run concurrently.",
+        help="Complete prediction and release the predictor before evaluating the outputs.",
+    )
+    parser.add_argument(
+        "--eval_workers",
+        type=int,
+        help="Number of judge workers in two-phase mode (defaults to --workers). "
+        "Use 1 for evaluators that cannot run concurrently.",
     )
 
     args = parser.parse_args()
+    if args.eval_workers is not None and (not args.two_phase or args.eval_workers < 1):
+        parser.error("--eval_workers requires --two_phase and a positive worker count")
     return args
 
 
@@ -172,7 +179,7 @@ def main():
 
     if args.two_phase:
         logger.info(
-            "Two-phase mode enabled: parallel inference then sequential evaluation"
+            "Two-phase mode enabled: inference then evaluation"
         )
 
     t = EvalTask(
@@ -185,7 +192,7 @@ def main():
         agg=registry.get_agg(task_cfg.agg),
         recorder=Recorder(args.save),
     )
-    res = t.run(args.limit, args.rand, args.workers, args.two_phase)
+    res = t.run(args.limit, args.rand, args.workers, args.two_phase, args.eval_workers)
     with open(overall_save, "w") as f:
         f.write(str(res[0]))
     with open(args.save, "r") as f:
