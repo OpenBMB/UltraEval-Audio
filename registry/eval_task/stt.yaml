@@ -42,12 +42,12 @@ sst2jp:
   class: audio_evals.base.EvalTaskCfg
   args:
     dataset: covost2-en-ja
-    prompt: sst2jp
+    prompt: sst2ja
     model: qwen-audio
     post_process:
     - json_content
-    evaluator: bleu-jp
-    agg: bleu-jp
+    evaluator: bleu-char
+    agg: bleu-char
 sst2ca:
   class: audio_evals.base.EvalTaskCfg
   args:
@@ -106,8 +106,8 @@ sst2ja:
     model: qwen-audio
     post_process:
     - json_content
-    evaluator: bleu
-    agg: bleu
+    evaluator: bleu-char
+    agg: bleu-char
 sst2lv:
   class: audio_evals.base.EvalTaskCfg
   args:
