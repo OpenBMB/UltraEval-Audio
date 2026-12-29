@@ -139,10 +139,13 @@ def clean_illegal_chars(text):
 
 
 def merge_data4view(
-    quiz: typing.List[dict], eval_df: typing.Union[pd.DataFrame, str], save_name
+    quiz: typing.List[dict],
+    eval_df: typing.Union[pd.DataFrame, str],
+    save_name,
+    source_ids=None,
 ):
     quiz = pd.DataFrame(quiz)
-    quiz["id"] = range(len(quiz))
+    quiz["id"] = range(len(quiz)) if source_ids is None else source_ids
     if isinstance(eval_df, str):
         eval_df = pd.read_json(eval_df, lines=True)
 

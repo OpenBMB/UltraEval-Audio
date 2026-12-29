@@ -158,6 +158,18 @@ class EvalTask:
             print(error_traceback)
             return i, None, output, 1
 
+    def _load_quiz(self, limit, rand_size):
+        quiz = self.dataset.load(limit)
+        if limit:
+            quiz = quiz[:limit]
+        source_ids = range(len(quiz))
+        if rand_size:
+            import random
+
+            source_ids = random.sample(source_ids, rand_size)
+            quiz = [quiz[i] for i in source_ids]
+        return quiz, source_ids
+
     def _release_predictor(self):
         """释放推理模型占用的 GPU 显存"""
         if self.predictor is None:
@@ -191,13 +203,7 @@ class EvalTask:
         :param max_workers: 推理阶段的并发数
         :return: 聚合结果, 各条评分, 各条输出
         """
-        quiz = self.dataset.load(limit)
-        if limit:
-            quiz = quiz[:limit]
-        if rand_size:
-            import random
-
-            quiz = random.sample(quiz, rand_size)
+        quiz, source_ids = self._load_quiz(limit, rand_size)
 
         # 第一阶段：并发推理
         print("Phase 1: Running inference...")
@@ -206,14 +212,15 @@ class EvalTask:
         inference_error_count = 0
 
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            future_to_index = [
-                executor.submit(self._inference_only, i, doc)
+            future_to_index = {
+                executor.submit(self._inference_only, source_ids[i], doc): i
                 for i, doc in enumerate(quiz)
-            ]
+            }
             for future in tqdm(
                 as_completed(future_to_index), total=len(quiz), desc="Inference"
             ):
-                index, output, doc, has_error = future.result()
+                index = future_to_index[future]
+                _, output, doc, has_error = future.result()
                 inference_error_count += has_error
                 if output is not None:
                     inference_results[index] = output
@@ -241,14 +248,15 @@ class EvalTask:
         ]
 
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            future_to_index = [
-                executor.submit(self._evaluate_only, i, output, doc)
+            future_to_index = {
+                executor.submit(self._evaluate_only, source_ids[i], output, doc): i
                 for i, output, doc in eval_tasks
-            ]
+            }
             for future in tqdm(
                 as_completed(future_to_index), total=len(eval_tasks), desc="Evaluation"
             ):
-                index, score, output, has_error = future.result()
+                index = future_to_index[future]
+                _, score, output, has_error = future.result()
                 eval_error_count += has_error
                 if score is not None:
                     res[index] = score
@@ -258,7 +266,10 @@ class EvalTask:
             item for item in answers if item is not None
         ]
         merge_data4view(
-            quiz, self.recorder.name, self.recorder.name.replace(".jsonl", ".xlsx")
+            quiz,
+            self.recorder.name,
+            self.recorder.name.replace(".jsonl", ".xlsx"),
+            source_ids=source_ids,
         )
         final_res = self.agg(res)
         total_error = inference_error_count + eval_error_count
@@ -282,13 +293,7 @@ class EvalTask:
         if two_phase:
             return self.run_two_phase(limit, rand_size, max_workers)
 
-        quiz = self.dataset.load(limit)
-        if limit:
-            quiz = quiz[:limit]
-        if rand_size:
-            import random
-
-            quiz = random.sample(quiz, rand_size)
+        quiz, source_ids = self._load_quiz(limit, rand_size)
 
         res = [None] * len(quiz)
         answers = [None] * len(quiz)
@@ -299,11 +304,13 @@ class EvalTask:
 
         # 使用进程池并控制最大并发量
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            future_to_index = [
-                executor.submit(self._run, i, doc) for i, doc in enumerate(quiz)
-            ]
+            future_to_index = {
+                executor.submit(self._run, source_ids[i], doc): i
+                for i, doc in enumerate(quiz)
+            }
             for future in tqdm(as_completed(future_to_index), total=len(quiz)):
-                index, score, ans, has_error = future.result()
+                index = future_to_index[future]
+                _, score, ans, has_error = future.result()
                 error_count += has_error
                 if score is not None and ans is not None:
                     res[index] = score
@@ -313,7 +320,10 @@ class EvalTask:
             item for item in answers if item is not None
         ]
         merge_data4view(
-            quiz, self.recorder.name, self.recorder.name.replace(".jsonl", ".xlsx")
+            quiz,
+            self.recorder.name,
+            self.recorder.name.replace(".jsonl", ".xlsx"),
+            source_ids=source_ids,
         )
         final_res = self.agg(res)
         final_res["fail_rate(%d)"] = error_count / len(quiz) * 100

@@ -19,3 +19,9 @@ python audio_evals/main.py --dataset my_dataset --model gpt4o_audio --resume res
 ```
 
 This command will resume the evaluation from the last saved checkpoint, ensuring that the process continues seamlessly.
+
+### Random subsets
+
+With `--rand`, event IDs identify positions in the source dataset, not positions in the random sample. Keep the same dataset and row order when reusing results. A later random draw may include different questions; only previously recorded rows are reused.
+
+Older `--rand` files used positions within the sample and do not carry the original row mapping. Do not reuse them against the full dataset unless you have reconstructed that mapping; ordinary, unsampled checkpoints are unaffected.
