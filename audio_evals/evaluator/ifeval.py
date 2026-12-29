@@ -187,6 +187,7 @@ class IFEval(Evaluator):
             return {
                 "strict_prompt": results["prompt"],
                 "strict_instruction": results["instruction"],
+                "instruction_count": len(inputs[0].instruction_id_list),
                 "pred": pred,
                 "ref": label,
             }
@@ -199,6 +200,7 @@ class IFEval(Evaluator):
             return {
                 "loose_prompt": results["prompt"],
                 "loose_instruction": results["instruction"],
+                "instruction_count": len(inputs[0].instruction_id_list),
                 "pred": pred,
                 "ref": label,
             }
