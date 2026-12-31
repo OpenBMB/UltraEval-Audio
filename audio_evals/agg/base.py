@@ -102,7 +102,7 @@ class CER(AggPolicy):
             predl, refl = [item.lower() for item in predl], [
                 item.lower() for item in refl
             ]
-        return {"cer": cer(predl, refl)}
+        return {"cer": cer(refl, predl)}
 
 
 class Dump(AggPolicy):
