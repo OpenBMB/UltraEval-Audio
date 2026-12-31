@@ -61,4 +61,9 @@ def compute_wer(refs, hyps, language="13a"):
             print(f"pred_items:\n{pred_items}\n{len(pred_items)}")
         distance += ed.eval(ref_items, pred_items)
         ref_length += len(ref_items)
+    if ref_length == 0:
+        if len(refs) == 0:
+            raise ValueError("Cannot compute WER without any utterances")
+        # As in JiWER 4, every predicted token is an insertion against silence.
+        return float(distance)
     return distance / ref_length
