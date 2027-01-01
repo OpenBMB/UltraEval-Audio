@@ -23,6 +23,11 @@ def extract_score(s: str):
     return d["score"]
 
 
+def _evaluator_kwargs(doc):
+    # Evaluator.__call__ already receives the prediction and reference positionally.
+    return {k: v for k, v in doc.items() if k not in ("pred", "ref")}
+
+
 class EvalTask:
 
     def __init__(
@@ -60,7 +65,7 @@ class EvalTask:
         return self.predictor
 
     def _eval(
-        self, idx, prompt: Union[str, List[Dict[str, str]]], reference: str, **kwargs
+        self, idx, prompt: Union[str, List[Dict[str, str]]], reference: str, /, **kwargs
     ) -> Tuple[ScoreUnit, str]:
         self.recorder.add({"type": "prompt", "id": idx, "data": {"content": prompt}})
         if "eval_info" in kwargs and "inference" in kwargs["eval_info"]:
@@ -88,10 +93,12 @@ class EvalTask:
     def _run(self, i, doc):
         """单个任务处理逻辑"""
         real_prompt = self.prompt.load(**doc)
-        eval_kwargs = {k: v for k, v in doc.items() if k not in ("prompt", "reference")}
         try:
             score, ans = self._eval(
-                i, real_prompt, doc.get(self.dataset.ref_col, ""), **eval_kwargs
+                i,
+                real_prompt,
+                doc.get(self.dataset.ref_col, ""),
+                **_evaluator_kwargs(doc),
             )
             return i, score, ans, 0
         except Exception:
@@ -147,7 +154,7 @@ class EvalTask:
                 self.recorder.add({"type": "eval", "id": i, "data": score})
                 return i, score, output, 0
             reference = doc.get(self.dataset.ref_col, "")
-            score = self.evaluator(output, reference, **doc)
+            score = self.evaluator(output, reference, **_evaluator_kwargs(doc))
             self.recorder.add({"type": "eval", "id": i, "data": score})
             return i, score, output, 0
         except Exception:
